@@ -94,6 +94,9 @@ When launched through Python/uv on macOS, the Dock uses the PicView icon, but th
 
 ### Window and toolbars
 
+- On Windows, the top toolbar also serves as the title bar. Drag empty space to move the window or double-click it to maximize or restore. Minimize, maximize/restore, and close buttons stay on the right, with edge resizing and Windows 11 Snap Layout support. macOS and Linux retain their native title bars.
+- The Windows application icon sits outside the toolbar on its left, matching the full toolbar height. The main window's “…” settings panel shows the current version at the bottom. See the [Windows title bar implementation notes (Chinese)](https://github.com/codemee/picview/blob/main/docs/windows-titlebar.md).
+
 - Each toolbar has one shared “…” overflow button, including thumbnail date display, integration, language, and theme settings. Zoom and thumbnail size controls sit in translucent panels at the bottom-right of their panes, appearing on hover and hiding when the pointer leaves. Click the value button to reveal numeric input and reset.
 
 - Resize the window down to **260 × 220 px**.
@@ -117,7 +120,7 @@ When launched through Python/uv on macOS, the Dock uses the PicView icon, but th
 - Large-image rendering improvements are shared across platforms. The network-drive optimizations above currently activate only on Windows; SMB shares mounted under `/Volumes/...` on macOS still use the standard loading path.
 - Resizing panes rearranges existing thumbnails without decoding every image again.
 - Image and thumbnail panes have their own size panels. Comparison mode uses one shared zoom panel at the bottom-right of the whole comparison area, targeting the selected image. Leaving comparison restores the image panel immediately if the pointer remains over its pane.
-- The window title shows the current version, for example **PicView v0.1.27**.
+- The settings panel and window title show the current version, for example **PicView v0.1.28**. On Windows, the window title remains available in the taskbar and Alt+Tab.
 
 ### Browse subfolders
 
@@ -342,6 +345,6 @@ macOS provides two separate ways to open items. Both require the packaged `PicVi
 
 PicView is licensed under the **GNU General Public License, version 3 or later** (`GPL-3.0-or-later`). See [LICENSE](https://github.com/codemee/picview/blob/main/LICENSE) for the full terms.
 
-- On Windows, click the application icon at the left of the title bar, or press <kbd>Alt</kbd>+<kbd>Space</kbd>, then choose **About PicView** from the system menu.
+- On Windows, press <kbd>Alt</kbd>+<kbd>Space</kbd>, then choose **About PicView** from the system menu.
 - On macOS, choose **PicView → About PicView** from the application menu at the top of the screen.
 - About shows the current version, full license text, and project/download links. It also lists the Qt version and current interface style to help identify appearance differences between runtime environments.

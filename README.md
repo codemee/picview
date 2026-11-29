@@ -94,6 +94,9 @@ macOS 從 Python／uv 啟動時，Dock 使用 PicView 圖示，但選單列名�
 
 ### 視窗與工具列
 
+- Windows 主視窗由頂端工具列兼任標題列；空白處可拖曳視窗，雙按切換最大化與還原。右側固定顯示最小化、最大化／還原與關閉按鈕，保留邊緣縮放與 Windows 11 貼齊版面支援。macOS、Linux 維持原生標題列。
+- Windows 的應用程式圖示獨立顯示於整個工具列左側，與整條工具列等高。主視窗「…」設定面板底部顯示目前版本。[Windows 標題列實作說明](https://github.com/codemee/picview/blob/main/docs/windows-titlebar.md)。
+
 - 每個工具列共用一個「…」收合入口，主視窗工具列的日期、整合、語言與配色設定也在其中。縮放與縮圖大小控制改放在窗格右下角的半透明面板；滑鼠移入窗格時顯示，移出時隱藏。點擊數值按鈕才顯示數值輸入與重設按鈕。
 
 - 視窗最小可縮至 **260 × 220 px**。
@@ -117,7 +120,7 @@ macOS 從 Python／uv 啟動時，Dock 使用 PicView 圖示，但選單列名�
 - 大圖顯示改善為跨平台共用；上述網路磁碟最佳化目前僅啟用於 Windows。macOS 掛載於 `/Volumes/...` 的 SMB 磁碟仍使用一般讀取流程，尚未啟用這項網路最佳化。
 - 調整窗格大小只重新排列縮圖，不會重新解碼所有圖片。
 - 單圖與縮圖窗格各有自己的大小調整面板；比圖時只在整個比圖區右下角顯示一個共用縮放面板，操作目前選取的圖片。取消比圖後，滑鼠仍在單圖窗格內時會立即恢復顯示面板。
-- 視窗標題會顯示目前版本，例如 **PicView v0.1.27**。
+- 設定面板與視窗標題會顯示目前版本，例如 **PicView v0.1.28**；Windows 視窗標題供工作列與 Alt+Tab 使用。
 
 ### 瀏覽子資料夾
 
@@ -340,6 +343,6 @@ macOS 提供兩種不同的開啟方式，皆需使用放在 Applications 的封
 
 PicView 採用 **GNU General Public License 第 3 版或更新版本**（`GPL-3.0-or-later`）授權。完整條款見 [LICENSE](https://github.com/codemee/picview/blob/main/LICENSE)。
 
-- Windows：點擊標題列左上角的應用程式圖示，或按 <kbd>Alt</kbd>+<kbd>Space</kbd> 開啟系統功能表，再選 **關於 PicView**。
+- Windows：按 <kbd>Alt</kbd>+<kbd>Space</kbd> 開啟系統功能表，再選 **關於 PicView**。
 - macOS：從螢幕頂端的 **PicView → 關於 PicView** 應用程式選單開啟。
 - 「關於」顯示目前版本、授權全文與專案／下載連結，也列出 Qt 版本及目前介面樣式，方便確認不同執行環境的外觀差異。

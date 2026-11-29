@@ -33,6 +33,7 @@ from .raster_view import RasterState, RasterView, VIRTUAL_IMAGE_PIXELS
 from .network_io import is_network_path, scan_directory, LatestRequest, SCAN_POOL, IMAGE_POOL, decode_network_image, NetworkSvg
 from .thumbnails import THUMBNAILS, file_version
 from .system_menu import install_about_item, is_about_message
+from . import window_chrome
 from .utils import IMAGE_SUFFIXES, image_files, natural_key
 
 
@@ -1696,7 +1697,7 @@ def separate_tools(layout):
 class ToolbarOverflow(QObject):
     """Expose hidden controls directly in one live popup panel."""
     def __init__(self, host, layout, hide_order, title, slider_editors=None, available_width=None, flex_widgets=(),
-                 more_button=None, extra_controls=()):
+                 more_button=None, extra_controls=(), footer_text=None):
         super().__init__(host)
         self.host, self.layout = host, layout
         self.hide_order, self.title = hide_order, title
@@ -1704,6 +1705,7 @@ class ToolbarOverflow(QObject):
         self.flex_widgets = set(flex_widgets)
         self.external_more = more_button is not None
         self.extra_controls = list(extra_controls)
+        self.footer_text = footer_text
         if more_button is not None: layout.removeWidget(more_button)
         self.available_width = available_width or (lambda: host.width() - layout.contentsMargins().left() - layout.contentsMargins().right())
         self.items = [layout.itemAt(index) for index in range(layout.count())]
@@ -1875,6 +1877,12 @@ class ToolbarOverflow(QObject):
                 self.panel_controls[control] = button
                 count += 1
             else: continue
+        if self.footer_text:
+            version = QLabel(self.footer_text, panel)
+            version.setObjectName("settingsVersion")
+            version.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            version.setStyleSheet(f"color:{PALETTE['muted']};padding-top:4px;")
+            layout.addWidget(version)
         action = QWidgetAction(self.menu)
         action.setDefaultWidget(panel)
         self.menu.addAction(action)
@@ -4315,6 +4323,7 @@ class FolderTabs(QWidget):
 class PicView(QMainWindow):
     def __init__(self):
         super().__init__()
+        self.chrome = window_chrome.WindowsChrome(self) if window_chrome.enabled() else None
         self.settings = load_settings()
         self.show_modified = self.settings.get("show_modified", True) is not False
         self.show_subfolders = self.settings.get("show_subfolders", True) is not False
@@ -4364,6 +4373,7 @@ class PicView(QMainWindow):
 
     def showEvent(self, event):
         super().showEvent(event)
+        if self.chrome is not None: self.chrome.install()
         self.refresh_system_menu()
 
     def setup_application_menu(self):
@@ -4382,6 +4392,10 @@ class PicView(QMainWindow):
             install_about_item(self._system_menu_hwnd, self.t["about"] + "…")
 
     def nativeEvent(self, event_type, message):
+        chrome = getattr(self, "chrome", None)
+        if chrome is not None:
+            result = chrome.native_event(event_type, message)
+            if result is not None: return result
         if is_about_message(event_type, message, getattr(self, "_system_menu_hwnd", None)):
             QTimer.singleShot(0, self, self.show_about)
             return True, 0
@@ -4523,8 +4537,12 @@ class PicView(QMainWindow):
             [self.subfolders_button, self.folder_back_button, self.folder_up_button,
              self.direction_button, self.sort_button, self.open_button],
             lambda: self.t["more_tools"], more_button=self.settings_button,
-            extra_controls=(self.modified_button, self.integration_button, self.language_button, self.theme_button))
+            extra_controls=(self.modified_button, self.integration_button, self.language_button, self.theme_button),
+            footer_text=f"PicView v{__version__}")
         self.settings_menu = self.toolbar_overflow.menu
+        if self.chrome is not None:
+            self.chrome.mount(self.folder_toolbar_host, tool)
+            self.chrome.refresh_labels()
         outer.addWidget(self.tabs, 1)
         self.apply_styles()
 
@@ -5594,6 +5612,7 @@ class PicView(QMainWindow):
             button.setAccessibleName(tip)
 
     def rebuild_ui(self, *, palette_changed=True):
+        if self.chrome is not None: self.chrome.refresh_labels()
         if self.about_action is not None: self.about_action.setText(self.t["about"])
         self.refresh_sort_buttons()
         self.refresh_shell_integration_button()

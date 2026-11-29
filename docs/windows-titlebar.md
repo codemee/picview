@@ -1,0 +1,21 @@
+# Windows 自繪標題列
+
+Windows 主視窗由頂端工具列兼任標題列；macOS、Linux 維持系統原生標題列。
+
+- 工具列空白處可拖曳視窗，雙按切換最大化與還原。
+- 最左側固定顯示 PicView 應用程式圖示，不會收入更多選單。
+- 右側固定顯示最小化、最大化／還原、關閉按鈕，不會收入工具列的更多選單。
+- 關閉按鈕走原本的關閉流程，保留未儲存編輯的確認提示。
+- 視窗標題仍供工作列與 Alt+Tab 使用。
+
+實作位於 `src/picview/window_chrome.py`，透過 `PicView.nativeEvent` 處理 Windows 訊息。做法參考 FEditor 的自繪標題列：
+
+1. Qt 使用 `FramelessWindowHint`，建立視窗後補回 `WS_CAPTION`、`WS_THICKFRAME`、系統選單及最小化／最大化樣式，再以 `SWP_FRAMECHANGED` 重算邊框。
+2. `WM_NCCALCSIZE` 呼叫 `DefWindowProcW` 保留左右與下緣的原生邊框，只將標題列區域收回客戶區。最大化時補回上緣縮放邊框厚度，避免內容被裁切。
+3. `WM_NCHITTEST` 處理四邊與四角縮放，使用 DPI 比例及有號螢幕座標。最大化鈕回傳 `HTMAXBUTTON`，其他位置回傳 `HTCLIENT`。
+4. 最大化鈕的非客戶區滑鼠移動交給 `DefWindowProcW`，讓 Windows 11 觸發貼齊版面。按下與放開自行處理，避免系統繪製隱藏的標題列按鈕。
+5. 工具列空白處透過 Qt `startSystemMove()` 移動視窗。
+
+`tests/test_window_chrome.py` 以真正的 Windows Qt 平台驗證邊框命中、最大化鈕命中、窄視窗按鈕可見性、標題列高度、最大化上緣補償、最小化與關閉事件。Windows 11 貼齊版面浮層需手動懸停確認。
+
+參考：[Microsoft 自訂視窗框架](https://learn.microsoft.com/en-us/windows/win32/dwm/customframe)、[Qt 原生視窗事件](https://doc.qt.io/qt-6/qwidget.html#nativeEvent)。
