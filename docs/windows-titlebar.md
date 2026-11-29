@@ -12,12 +12,18 @@ Windows 主視窗由頂端工具列兼任標題列；macOS、Linux 維持系統�
 
 實作位於 `src/picview/window_chrome.py`，透過 `PicView.nativeEvent` 處理 Windows 訊息。做法參考 FEditor 的自繪標題列：
 
-1. Qt 使用 `FramelessWindowHint`，建立視窗後補回 `WS_CAPTION`、`WS_THICKFRAME`、系統選單及最小化／最大化樣式，再以 `SWP_FRAMECHANGED` 重算邊框。
+1. Qt 保留原生邊框的尺寸計算，建立視窗後確認 `WS_CAPTION`、`WS_THICKFRAME`、系統選單及最小化／最大化樣式，再以 `SWP_FRAMECHANGED` 重算邊框。不使用 `FramelessWindowHint`：它會讓 Qt 在一般視窗狀態把外框尺寸當成客戶區尺寸，與此處保留的原生縮放邊框不一致，導致右側及下緣裁切。原生測試會核對 Windows 客戶區與 Qt 尺寸，涵蓋 100% 與 150% 縮放。
 2. `WM_NCCALCSIZE` 呼叫 `DefWindowProcW` 保留左右與下緣的原生邊框，只將標題列區域收回客戶區。最大化時補回上緣縮放邊框厚度，避免內容被裁切。
 3. `WM_NCHITTEST` 處理四邊與四角縮放，使用 DPI 比例及有號螢幕座標。最大化鈕回傳 `HTMAXBUTTON`，其他位置回傳 `HTCLIENT`。
 4. 最大化鈕的非客戶區滑鼠移動交給 `DefWindowProcW`，讓 Windows 11 觸發貼齊版面。按下與放開自行處理，避免系統繪製隱藏的標題列按鈕。
 5. 工具列空白處透過 Qt `startSystemMove()` 移動視窗。
 
-`tests/test_window_chrome.py` 以真正的 Windows Qt 平台驗證邊框命中、最大化鈕命中、窄視窗按鈕可見性、標題列高度、最大化上緣補償、最小化與關閉事件。Windows 11 貼齊版面浮層需手動懸停確認。
+`tests/test_window_chrome.py` 以真正的 Windows Qt 平台驗證邊框命中、最大化鈕命中、窄視窗按鈕可見性、標題列高度、最大化上緣補償、最小化與關閉事件，也在 100%／150% 縮放下，核對一般、調整大小、最大化、還原與最小化後還原的 Qt 尺寸及 Windows 客戶區尺寸，避免右側或下緣裁切。Windows 11 貼齊版面浮層需手動懸停確認。
+
+## 縮圖窗格焦點外框
+
+窗格頂端不再保留額外留白後，標籤列的實色背景會蓋住父窗格先畫好的焦點外框。`PaneFocusOutline` 在縮圖窗格的子控制項上方繪製外框，隨視窗大小、焦點及分頁重掛更新，不增加版面間距；它不接收滑鼠事件，讓縮圖、分頁及拖曳操作保持可用。
+
+`tests/test_combined_header.py` 在明暗配色、切換分頁及調整視窗大小時，以畫面像素檢查外框頂邊、右側和下緣，並確認滑鼠仍可命中底下的控制項。
 
 參考：[Microsoft 自訂視窗框架](https://learn.microsoft.com/en-us/windows/win32/dwm/customframe)、[Qt 原生視窗事件](https://doc.qt.io/qt-6/qwidget.html#nativeEvent)。

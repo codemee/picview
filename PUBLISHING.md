@@ -20,7 +20,7 @@ For an existing PyPI project, add the same publisher under the project's Publish
 2. Run the test suite and the source launcher smoke check (`uv run python packaging/launcher.py --smoke-test build/source-smoke.json`, with `QT_QPA_PLATFORM=offscreen` and the `build` directory present). The smoke check must close without waiting for any dialog. Commit and push the changes.
 3. Publish a GitHub Release with a matching tag, such as `v0.1.0`.
 4. The `Publish to PyPI` workflow tests the Windows application, builds and validates the distributions, and uploads them using Trusted Publishing.
-5. Verify the published command with `uvx --refresh picview --version`.
+5. Verify the latest published command with `uvx --refresh picview@latest --version` so an existing local tool environment does not select an older version.
 
 - For the first PyPI publication of `0.0.1`, manually run `publish.yml` on `main`; the GitHub `v0.0.1` release predates the packaging setup.
 - Manual runs publish the version in the selected Git ref. Always use a ref containing the intended release contents.

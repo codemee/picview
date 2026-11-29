@@ -15,6 +15,38 @@ def visible_controls(window):
             window.settings_button) if not button.isHidden()]
 
 
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_thumbnail_focus_border_stays_above_flush_tab_strip(browser, theme):
+    window, folders = browser
+    while window.theme_mode != theme:
+        window.toggle_theme()
+    for folder in folders:
+        window.open_folder(folder)
+    for width, index in ((1100, 0), (650, 1), (1100, 0)):
+        window.resize(width, 650)
+        window.tabs.setCurrentIndex(index)
+        page = window.current_tab()
+        page.thumbs.scroll.setFocus()
+        wait_until(lambda: bool(page.thumbs.property("inputFocused")))
+        QTest.qWait(30)
+        # A selected tab paints an opaque background directly over the top edge.
+        bar = window.tabs.bar
+        x = bar.mapTo(page.thumbs, bar.tabRect(index).center()).x()
+        pixels = page.thumbs.grab().toImage()
+        accent = QColor(PALETTE["accent"])
+        assert pixels.pixelColor(x, 1) == accent
+        assert pixels.pixelColor(pixels.width() - 2, pixels.height() // 2) == accent
+        assert pixels.pixelColor(pixels.width() // 2, pixels.height() - 2) == accent
+        # The border must not intercept thumbnail or tab clicks.
+        point = page.thumbs.scroll.viewport().mapToGlobal(QPoint(4, 4))
+        target = QApplication.widgetAt(point)
+        assert target is not None
+        assert target is page.thumbs.scroll.viewport() or page.thumbs.scroll.viewport().isAncestorOf(target)
+        page.image.scroll.setFocus()
+        wait_until(lambda: not page.thumbs.property("inputFocused"))
+        assert page.thumbs.grab().toImage().pixelColor(x, 1) != accent
+
+
 def current_tab_visible(window):
     bar = window.tabs.bar
     rect = bar.tabRect(bar.currentIndex())

@@ -8,7 +8,8 @@ import pytest
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows native frame")
-def test_native_toolbar_frame(tmp_path):
+@pytest.mark.parametrize("scale_factor", ["1", "1.5"])
+def test_native_toolbar_frame(tmp_path, scale_factor):
     script = r'''
 import ctypes
 from ctypes import wintypes
@@ -27,6 +28,17 @@ user, hwnd = chrome.user, chrome.hwnd
 user.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
 user.SendMessageW.restype = ctypes.c_ssize_t
 user.ClientToScreen.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.POINT)]
+user.GetClientRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+
+def assert_client_size():
+    client = wintypes.RECT()
+    user.GetClientRect(hwnd, ctypes.byref(client))
+    scale = window.devicePixelRatioF()
+    assert abs(window.width() * scale - client.right) <= 1
+    assert abs(window.height() * scale - client.bottom) <= 1
+    assert window.centralWidget().size() == window.size()
+
+assert_client_size()
 
 def hit(x, y):
     return user.SendMessageW(hwnd, 0x84, 0, (x & 65535) | ((y & 65535) << 16))
@@ -41,6 +53,7 @@ scale = window.devicePixelRatioF()
 for width in (1100, 260):
     window.resize(width, 500)
     QTest.qWait(100)
+    assert_client_size()
     button = chrome.maximize_button
     point = button.mapTo(window, button.rect().center())
     physical = wintypes.POINT(round(point.x() * scale), round(point.y() * scale))
@@ -71,6 +84,7 @@ for width in (1100, 260):
 chrome.maximize_button.click()
 QTest.qWait(100)
 assert window.isMaximized()
+assert_client_size()
 origin = wintypes.POINT(0, 0)
 user.ClientToScreen(hwnd, ctypes.byref(origin))
 user.GetWindowRect(hwnd, ctypes.byref(rect))
@@ -79,11 +93,13 @@ assert origin.y == rect.top + user.GetSystemMetricsForDpi(33, dpi) + user.GetSys
 chrome.maximize_button.click()
 QTest.qWait(100)
 assert not window.isMaximized()
+assert_client_size()
 chrome.minimize_button.click()
 QTest.qWait(100)
 assert window.isMinimized()
 window.showNormal()
 QTest.qWait(100)
+assert_client_size()
 # Closing must pass through Qt's close event (including unsaved-edit prompts).
 window.closeEvent = lambda event: event.ignore()
 chrome.close_button.click()
@@ -94,6 +110,7 @@ assert not window.isVisible()
 '''
     root = Path(__file__).resolve().parents[1]
     env = {**os.environ, "QT_QPA_PLATFORM": "windows", "APPDATA": str(tmp_path),
+           "QT_SCALE_FACTOR": scale_factor,
            "PYTHONPATH": str(root / "src")}
     result = subprocess.run([sys.executable, "-c", script], cwd=root, env=env,
                             capture_output=True, text=True, timeout=30)

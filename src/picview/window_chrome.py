@@ -76,7 +76,8 @@ class WindowsChrome(QObject):
         for name, (args, result) in signatures.items():
             function = getattr(self.user, name)
             function.argtypes, function.restype = args, result
-        window.setWindowFlag(Qt.WindowType.FramelessWindowHint)
+        # Keep Qt's native frame accounting. FramelessWindowHint makes Qt use
+        # the outer window size even though WM_NCCALCSIZE retains resize borders.
         window.installEventFilter(self)
         self.timer = QTimer(self)
         self.timer.setInterval(60)

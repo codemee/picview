@@ -136,6 +136,36 @@ def paint_card_background(widget):
     painter.end()
 
 
+class PaneFocusOutline(QWidget):
+    """Paint above a flush header without adding layout space or taking input."""
+    def __init__(self, pane):
+        super().__init__(pane)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.setGeometry(pane.rect())
+        self.setVisible(bool(pane.property("inputFocused")))
+        pane.installEventFilter(self)
+
+    def eventFilter(self, pane, event):
+        if event.type() == QEvent.Type.Resize:
+            self.setGeometry(pane.rect())
+        elif event.type() == QEvent.Type.DynamicPropertyChange and event.propertyName() == b"inputFocused":
+            self.setVisible(bool(pane.property("inputFocused")))
+            self.update()
+        if event.type() in (QEvent.Type.Show, QEvent.Type.ChildPolished,
+                            QEvent.Type.LayoutRequest, QEvent.Type.DynamicPropertyChange):
+            self.raise_()
+        return False
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.setPen(QPen(QColor(PALETTE["accent"]), 2))
+        painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 11, 11)
+
+
 class ViewportInteraction(QObject):
     """Keep drag coordinates in screen space while the scrolled label moves."""
     def __init__(self, scroll, label, zoom, interacted=lambda: None, pan=True):
@@ -1337,6 +1367,7 @@ class ThumbnailPane(QFrame):
         self.grid_host.setAcceptDrops(True)
         self.viewport_interaction = ViewportInteraction(self.scroll, self.grid_host,
             lambda direction: self.slider.setValue(self.slider.value() + direction * 10), pan=False)
+        self.focus_outline = PaneFocusOutline(self)
 
     def paintEvent(self, event):
         super().paintEvent(event)
