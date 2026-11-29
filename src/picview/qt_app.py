@@ -45,6 +45,7 @@ PALETTE = {"surface": "#f4f7f8", "card": "#ffffff", "edge": "#c7d3d8", "accent":
            "focus": "#1677ff", "selection": THUMBNAIL_SELECTED, "selection_text": "#153047", "active_text": "#ffffff", "hover": "#e2e6ed", "pressed": "#d5dbe4", "warm": "#172a31"}
 THEME_REVISION = 0
 SLIDER_WIDTH = 160
+TOOLBAR_HEIGHT = 42
 THUMBNAIL_BASE_SIZE = 140
 COMPARISON_TAB_MIME = "application/x-picview-tab"
 COMPARISON_IMAGE_MIME = "application/x-picview-image"
@@ -399,12 +400,18 @@ class IconButton(QToolButton):
 
     def set_compact(self):
         self.setProperty("compact_toolbar", True)
-        self.setFixedSize(28, 28)
+        self.setFixedSize(20 if self.property("toolbar_dropdown") else 34, 34)
+        self.refresh_icon()
+
+    def set_dropdown(self):
+        self.setProperty("toolbar_dropdown", True)
+        self.setFixedSize(20, 34)
         self.refresh_icon()
 
     def refresh_icon(self) -> None:
         compact = self.property("compact_toolbar") is True
         radius, padding = (4, 2) if compact else (8, 4)
+        if self.property("toolbar_dropdown"): padding = 0
         self.setStyleSheet(
             f"QToolButton{{background:transparent;border:0;border-radius:{radius}px;padding:{padding}px;}}"
             f"QToolButton:hover,QToolButton:checked{{background:{toolbar_hover_color()};}}"
@@ -1259,10 +1266,10 @@ class PaneDragHandle(QToolButton):
 
 def compact_toolbar(host):
     host.setProperty("compact_toolbar", True)
-    host.setFixedHeight(28)
+    host.setFixedHeight(34)
     for child in host.children():
         if isinstance(child, IconButton): child.set_compact()
-        elif isinstance(child, PaneDragHandle): child.setFixedHeight(28)
+        elif isinstance(child, PaneDragHandle): child.setFixedHeight(34)
 
 
 class ThumbnailPane(QFrame):
@@ -1278,9 +1285,9 @@ class ThumbnailPane(QFrame):
         self.directories = []
         self.folder_buttons = {}
         self.selected_directory = None
-        self.setObjectName("card"); layout=QVBoxLayout(self); layout.setContentsMargins(10,4,10,8); layout.setSpacing(4)
+        self.setObjectName("card"); layout=QVBoxLayout(self); layout.setContentsMargins(10,0,10,8); layout.setSpacing(0)
         self.header_widget = QWidget(self)
-        self.header_widget.setFixedHeight(28)
+        self.header_widget.setFixedHeight(34)
         self.header_widget.setMinimumWidth(0)
         self.header_widget.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         header=QHBoxLayout(self.header_widget); header.setContentsMargins(0,0,0,0); header.setSpacing(4); self.drag_handle=PaneDragHandle("thumb", labels["drag_pane"]); header.addWidget(self.drag_handle); header.addStretch(); self.size_label=ScaleValueButton(self.size,72,260,THUMBNAIL_BASE_SIZE,1,"px",labels["edit_thumb"]); self.slider=ReferenceSlider(Qt.Orientation.Horizontal,THUMBNAIL_BASE_SIZE); self.slider.setRange(72,260); self.slider.setValue(self.size); self.slider.setFixedSize(SLIDER_WIDTH,30); self.slider.logicalValueChanged.connect(self._resize); self.size_label.valueChosen.connect(self.slider.setValue); layout.addWidget(self.header_widget)
@@ -1289,7 +1296,7 @@ class ThumbnailPane(QFrame):
         self.tab_slot = QWidget()
         self.tab_slot.setObjectName("thumbnailTabSlot")
         self.tab_slot.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
-        self.tab_slot.setFixedHeight(28)
+        self.tab_slot.setFixedHeight(34)
         self.tab_slot.setMaximumWidth(0)
         tab_layout = QHBoxLayout(self.tab_slot)
         tab_layout.setContentsMargins(0, 0, 0, 0)
@@ -1864,6 +1871,7 @@ class ToolbarOverflow(QObject):
                 layout.addLayout(row)
             elif isinstance(control, QToolButton):
                 button = IconButton(getattr(control, "kind", "more"), control.toolTip() or control.text(), panel)
+                if control.property("toolbar_dropdown"): button.set_dropdown()
                 button.set_swatch_color(control.property("swatch_color"))
                 button.setCheckable(control.isCheckable())
                 button.setChecked(control.isChecked())
@@ -1901,7 +1909,7 @@ class ImagePane(QFrame):
 
     def __init__(self, labels, parent=None):
         super().__init__(parent); self.labels=labels; self.path=None; self.frames=[]; self.index=0; self.rotation=0; self.fh=False; self.fv=False; self.zoom=1.0; self.fit_to_pane=False; self.auto_scale=False; self._applying_auto_scale=False; self.display_scale=1.0; self.fullscreen_zoom=None; self.fullscreen_display_scale=1.0; self.full_window=None; self.timer=QTimer(self); self.timer.timeout.connect(self.next_frame)
-        self.setObjectName("card"); layout=QVBoxLayout(self); layout.setContentsMargins(10,4,10,8); layout.setSpacing(4)
+        self.setObjectName("card"); layout=QVBoxLayout(self); layout.setContentsMargins(10,0,10,8); layout.setSpacing(0)
         self.comparison_title = None
         self.crop = (0., 0., 1., 1.)
         self.undo_stack = []
@@ -1978,7 +1986,8 @@ class ImagePane(QFrame):
         self.toolbar_widget = QWidget(self)
         self.toolbar_widget.setLayout(bar)
         compact_toolbar(self.toolbar_widget)
-        bar.setContentsMargins(0, 0, 0, 0)
+        self.toolbar_widget.setFixedHeight(TOOLBAR_HEIGHT)
+        bar.setContentsMargins(0, 4, 0, 4)
         self.toolbar_widget.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         bar.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
@@ -3751,11 +3760,12 @@ class ComparisonArea(QWidget):
         self.zoom_panel = None
         layout = QVBoxLayout(self)
         layout.setContentsMargins(3, 3, 3, 3)
+        layout.setSpacing(0)
         self.header = QFrame()
         self.header.setObjectName("comparisonToolbar")
-        self.header.setFixedHeight(32)
+        self.header.setFixedHeight(TOOLBAR_HEIGHT)
         self.header_layout = QVBoxLayout(self.header)
-        self.header_layout.setContentsMargins(10, 2, 10, 2)
+        self.header_layout.setContentsMargins(10, 0, 10, 0)
         layout.addWidget(self.header)
         self.empty = QLabel()
         self.empty.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -4237,7 +4247,7 @@ class FolderTabs(QWidget):
         layout.setSpacing(0)
         self.strip = QFrame()
         self.strip.setObjectName("tabStrip")
-        self.strip.setFixedHeight(28)
+        self.strip.setFixedHeight(34)
         self.strip.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.header = QHBoxLayout(self.strip)
         self.header.setContentsMargins(0, 0, 0, 0)
@@ -4444,20 +4454,20 @@ class PicView(QMainWindow):
         self.setCentralWidget(root)
         outer = QVBoxLayout(root)
         outer.setContentsMargins(8, 0, 8, 8)
-        outer.setSpacing(4)
+        outer.setSpacing(0)
         outer.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
         self.folder_toolbar_host = QFrame(root)
         self.folder_toolbar_host.setObjectName("folderToolbar")
-        self.folder_toolbar_host.setFixedHeight(32)
+        self.folder_toolbar_host.setFixedHeight(TOOLBAR_HEIGHT)
         self.folder_toolbar_host.setMinimumWidth(0)
         self.folder_toolbar_host.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         self.folder_toolbar_layout = QVBoxLayout(self.folder_toolbar_host)
-        self.folder_toolbar_layout.setContentsMargins(10, 2, 10, 2)
+        self.folder_toolbar_layout.setContentsMargins(10, 4, 10, 4)
         self.folder_toolbar_layout.setSpacing(0)
         outer.addWidget(self.folder_toolbar_host)
         tool = QFrame()
         tool.setObjectName("toolbar")
-        tool.setFixedHeight(28)
+        tool.setFixedHeight(34)
         tool.setMinimumWidth(0)
         tool.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         layout = QHBoxLayout(tool)
@@ -4504,6 +4514,7 @@ class PicView(QMainWindow):
         self.comparison_area = ComparisonArea(root)
         self.comparison_area.hide()
         self.tab_list_button = IconButton("tab-list", self.t["tab_list"])
+        self.tab_list_button.set_dropdown()
         self.tab_list_button.setAccessibleName(self.t["tab_list"])
         self.tab_list_menu = QMenu(self.tab_list_button)
         self.tab_list_menu.setToolTipsVisible(True)

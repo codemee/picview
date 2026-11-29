@@ -108,7 +108,9 @@ def test_folder_tools_use_main_toolbar_and_tabs_stay_in_thumbnail_pane(browser):
     page = window.open_folder(folders[0])
     wait_until(lambda: len(visible_controls(window)) == 4)
     assert window.centralWidget().layout().count() == 2
-    assert window.open_button.height() == 28
+    assert window.open_button.height() == 34
+    assert window.open_button.width() == 34
+    assert (window.tab_list_button.width(), window.tab_list_button.height()) == (20, 34)
     assert window.open_button.parentWidget() is window.folder_toolbar
     assert window.folder_toolbar.parentWidget() is window.folder_toolbar_host
     assert page.thumbs.header_widget.parentWidget() is page.thumbs
@@ -123,15 +125,15 @@ def test_folder_tools_use_main_toolbar_and_tabs_stay_in_thumbnail_pane(browser):
     assert window.sort_button.geometry().right() < window.direction_button.x()
     assert window.direction_button.geometry().right() < window.settings_button.x()
     page_top = page.mapTo(window, QPoint(0, 0)).y()
-    assert page_top > window.folder_toolbar_host.mapTo(window, QPoint(0, window.folder_toolbar_host.height())).y()
-    assert window.tabs.strip.mapTo(window, QPoint()).y() == page.thumbs.mapTo(window, QPoint()).y() + 4
-    assert window.tabs.strip.height() == 28
+    assert page_top == window.folder_toolbar_host.mapTo(window, QPoint(0, window.folder_toolbar_host.height())).y()
+    assert window.tabs.strip.mapTo(window, QPoint()).y() == page.thumbs.mapTo(window, QPoint()).y()
+    assert window.tabs.strip.height() == 34
     assert window.open_button.y() == 0
     assert window.open_button.x() == 0
-    assert window.open_button.height() == 28
-    assert page.image.toolbar_widget.height() == 28
-    assert page.image.save_button.height() == 28
-    assert page.thumbs.drag_handle.height() == 28
+    assert window.open_button.height() == 34
+    assert page.image.toolbar_widget.height() == window.folder_toolbar_host.height() == 42
+    assert page.image.save_button.height() == 34
+    assert page.thumbs.drag_handle.height() == 34
 
 
 @pytest.mark.parametrize("orientation", [Qt.Orientation.Horizontal, Qt.Orientation.Vertical])

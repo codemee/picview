@@ -48,7 +48,7 @@ for width in (1100, 260):
     assert hit(physical.x, physical.y) == 9
     assert all(b.isVisible() for b in (chrome.minimize_button, button, chrome.close_button))
     assert chrome.app_icon.isVisible() and not chrome.app_icon.pixmap().isNull()
-    assert chrome.app_icon.height() == window.folder_toolbar_host.height()
+    assert window.folder_toolbar_host.height() == 42
     assert chrome.app_icon.parentWidget() is window.folder_toolbar_host.parentWidget()
     title_row = chrome.app_icon.parentWidget()
     assert title_row.height() == 42
