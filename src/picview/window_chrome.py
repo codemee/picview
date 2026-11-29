@@ -27,7 +27,7 @@ class CaptionButton(QToolButton):
         super().__init__(chrome.window)
         self.chrome, self.kind = chrome, kind
         self.native_hover = False
-        self.setFixedSize(36, 28)
+        self.setFixedSize(46, 42)
         self.clicked.connect(action)
         self.setAccessibleName(kind)
         self.setToolTip(kind if kind != "Maximize" else "")
@@ -35,18 +35,20 @@ class CaptionButton(QToolButton):
     def paintEvent(self, event):
         painter = QPainter(self)
         hover = self.underMouse() or self.native_hover
+        dark = self.palette().window().color().lightness() < 128
+        hover_color = QColor("#c42b1c") if self.kind == "Close" else QColor("#3a3a3a" if dark else "#e5e5e5")
         if hover:
-            painter.fillRect(self.rect(), QColor("#c42b1c") if self.kind == "Close" else self.palette().mid().color())
+            painter.fillRect(self.rect(), hover_color)
         painter.setPen(QPen(QColor("white") if hover and self.kind == "Close" else self.palette().windowText().color(), 1))
         x, y = self.width() // 2, self.height() // 2
         if self.kind == "Minimize":
-            painter.drawLine(x - 5, y + 3, x + 5, y + 3)
+            painter.drawLine(x - 5, y, x + 5, y)
         elif self.kind == "Close":
             painter.drawLine(x - 5, y - 5, x + 5, y + 5)
             painter.drawLine(x + 5, y - 5, x - 5, y + 5)
         elif self.chrome.window.isMaximized():
             painter.drawRect(x - 3, y - 5, 8, 8)
-            painter.fillRect(x - 5, y - 3, 8, 8, self.palette().window())
+            painter.fillRect(x - 5, y - 3, 8, 8, hover_color if hover else self.palette().window().color())
             painter.drawRect(x - 5, y - 3, 8, 8)
         else:
             painter.drawRect(x - 5, y - 5, 10, 10)
@@ -86,33 +88,26 @@ class WindowsChrome(QObject):
         index = outer.indexOf(host)
         outer.removeWidget(host)
         title_row = QWidget(host.parentWidget())
+        title_row.setFixedHeight(42)
         title_layout = QHBoxLayout(title_row)
         title_layout.setContentsMargins(0, 0, 0, 0)
         title_layout.setSpacing(0)
         self.app_icon = QLabel(title_row)
-        self.app_icon.setFixedSize(host.height(), host.height())
+        self.app_icon.setFixedSize(32, 32)
         self.app_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.app_icon.setPixmap(application_icon_pixmap(host.height(), self.window.devicePixelRatioF()))
+        self.app_icon.setPixmap(application_icon_pixmap(32, self.window.devicePixelRatioF()))
         self.app_icon.setAccessibleName("PicView")
         self.app_icon.setToolTip("PicView")
         self.app_icon.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        title_layout.addWidget(self.app_icon)
-        title_layout.addWidget(host, 1)
+        title_layout.addWidget(self.app_icon, 0, Qt.AlignmentFlag.AlignVCenter)
+        title_layout.addWidget(host, 1, Qt.AlignmentFlag.AlignVCenter)
         outer.insertWidget(index, title_row)
-        layout = host.layout()
-        layout.removeWidget(tool)
-        row = QWidget(host)
-        bar = QHBoxLayout(row)
-        bar.setContentsMargins(0, 0, 0, 0)
-        bar.setSpacing(0)
-        bar.addWidget(tool, 1)
         self.minimize_button = CaptionButton(self, "Minimize", self.window.showMinimized)
         self.maximize_button = CaptionButton(self, "Maximize", self.toggle_maximized)
         self.close_button = CaptionButton(self, "Close", self.window.close)
         for button in (self.minimize_button, self.maximize_button, self.close_button):
-            bar.addWidget(button)
-        layout.addWidget(row)
-        for widget in (title_row, host, row, tool):
+            title_layout.addWidget(button)
+        for widget in (title_row, host, tool):
             widget.installEventFilter(self)
 
     def install(self):

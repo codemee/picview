@@ -95,7 +95,7 @@ When launched through Python/uv on macOS, the Dock uses the PicView icon, but th
 ### Window and toolbars
 
 - On Windows, the top toolbar also serves as the title bar. Drag empty space to move the window or double-click it to maximize or restore. Minimize, maximize/restore, and close buttons stay on the right, with edge resizing and Windows 11 Snap Layout support. macOS and Linux retain their native title bars.
-- The Windows application icon sits outside the toolbar on its left, matching the full toolbar height. The main window's “…” settings panel shows the current version at the bottom. See the [Windows title bar implementation notes (Chinese)](https://github.com/codemee/picview/blob/main/docs/windows-titlebar.md).
+- The Windows application icon sits outside the toolbar on its left at 32×32, with 5 of layout spacing above and below. The toolbar is vertically centered beside it in a 42-high top row (all dimensions are logical pixels). Caption hover backgrounds fill the row height: red with a white cross for Close, and the same gray for Minimize and Maximize/Restore. The main window's “…” settings panel shows the current version at the bottom. See the [Windows title bar implementation notes (Chinese)](https://github.com/codemee/picview/blob/main/docs/windows-titlebar.md).
 
 - Each toolbar has one shared “…” overflow button, including thumbnail date display, integration, language, and theme settings. Zoom and thumbnail size controls sit in translucent panels at the bottom-right of their panes, appearing on hover and hiding when the pointer leaves. Click the value button to reveal numeric input and reset.
 
@@ -120,7 +120,7 @@ When launched through Python/uv on macOS, the Dock uses the PicView icon, but th
 - Large-image rendering improvements are shared across platforms. The network-drive optimizations above currently activate only on Windows; SMB shares mounted under `/Volumes/...` on macOS still use the standard loading path.
 - Resizing panes rearranges existing thumbnails without decoding every image again.
 - Image and thumbnail panes have their own size panels. Comparison mode uses one shared zoom panel at the bottom-right of the whole comparison area, targeting the selected image. Leaving comparison restores the image panel immediately if the pointer remains over its pane.
-- The settings panel and window title show the current version, for example **PicView v0.1.29**. On Windows, the window title remains available in the taskbar and Alt+Tab.
+- The settings panel and window title show the current version, for example **PicView v0.1.30**. On Windows, the window title remains available in the taskbar and Alt+Tab.
 
 ### Browse subfolders
 
