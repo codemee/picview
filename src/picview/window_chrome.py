@@ -15,6 +15,13 @@ def enabled():
     return sys.platform == "win32" and QApplication.platformName() == "windows"
 
 
+def application_icon_pixmap(size, device_pixel_ratio):
+    # Use the same raster asset shipped in desktop bundles, including offscreen
+    # smoke checks where the native Windows caption itself is disabled.
+    icon = QIcon(str(Path(__file__).parent / "assets" / "picview-icon.png"))
+    return icon.pixmap(QSize(size, size), device_pixel_ratio)
+
+
 class CaptionButton(QToolButton):
     def __init__(self, chrome, kind, action):
         super().__init__(chrome.window)
@@ -85,8 +92,7 @@ class WindowsChrome(QObject):
         self.app_icon = QLabel(title_row)
         self.app_icon.setFixedSize(host.height(), host.height())
         self.app_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        icon = QIcon(str(Path(__file__).parent / "assets" / "picview-icon.svg"))
-        self.app_icon.setPixmap(icon.pixmap(QSize(host.height(), host.height()), self.window.devicePixelRatioF()))
+        self.app_icon.setPixmap(application_icon_pixmap(host.height(), self.window.devicePixelRatioF()))
         self.app_icon.setAccessibleName("PicView")
         self.app_icon.setToolTip("PicView")
         self.app_icon.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)

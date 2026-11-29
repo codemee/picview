@@ -26,6 +26,7 @@ def smoke_test(report_path):
     qt_app.set_application_identity(app)
     assert app.applicationName() == "PicView"
     assert not app.windowIcon().pixmap(32, 32).isNull(), "Bundled application icon could not be loaded"
+    assert not qt_app.window_chrome.application_icon_pixmap(32, app.devicePixelRatio()).isNull(), "Bundled toolbar application icon could not be loaded"
     with tempfile.TemporaryDirectory() as directory:
         folder = Path(directory).resolve()
         sample = folder / "sample.png"
@@ -35,6 +36,8 @@ def smoke_test(report_path):
         if sys.platform == "darwin" and getattr(sys, "frozen", False):
             assert shell_integration.mac_available(), "Bundled Finder Service is missing"
         window.show()
+        if window.chrome is not None:
+            assert not window.chrome.app_icon.pixmap().isNull(), "Toolbar application icon is missing"
         app.sendEvent(app, QFileOpenEvent(str(sample)))
         app.set_open_paths_handler(lambda paths: qt_app.open_received_paths(window, paths))
         app.processEvents()
