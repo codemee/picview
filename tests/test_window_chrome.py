@@ -69,10 +69,10 @@ for width in (1100, 260):
         assert caption.height() == title_row.height()
         assert caption.width() == 46
         assert caption.y() == 0
-    assert chrome.app_icon.size().width() == chrome.app_icon.size().height() == 32
-    assert abs(chrome.app_icon.pixmap().deviceIndependentSize().height() - 32) < 1
-    assert chrome.app_icon.y() == 5
-    assert title_row.height() - chrome.app_icon.geometry().bottom() - 1 == 5
+    assert chrome.app_icon.size().width() == chrome.app_icon.size().height() == 24
+    assert abs(chrome.app_icon.pixmap().deviceIndependentSize().height() - 24) < 1
+    assert chrome.app_icon.y() == 9
+    assert title_row.height() - chrome.app_icon.geometry().bottom() - 1 == 9
     assert window.folder_toolbar_host.geometry().center().y() == chrome.app_icon.geometry().center().y()
     assert chrome.app_icon.mapTo(window, QPoint()).x() < window.open_button.mapTo(window, QPoint()).x()
     assert chrome.close_button.mapTo(window, QPoint()).x() + chrome.close_button.width() <= window.width()
