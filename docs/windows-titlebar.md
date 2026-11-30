@@ -1,6 +1,6 @@
-# Windows 自繪標題列
+# 視窗標題列（Windows 自繪、macOS 原生整合）
 
-Windows 主視窗由頂端工具列兼任標題列；macOS、Linux 維持系統原生標題列。
+Windows 與 macOS 主視窗由頂端工具列兼任標題列；Linux 維持系統原生標題列。macOS 的做法見文末〈macOS 標題列〉。
 
 - 工具列空白處按住並超過系統拖曳距離後，才會開始移動視窗；單擊不啟動原生移動流程，避免主工具列的 hover 狀態遺失。雙按切換最大化與還原。
 - 最左側固定顯示 24×24 的 PicView 應用程式圖示，上下各保留 9 的版面留白，頂部整列高度為 42。主工具列、單圖與比圖共用工具列皆為 42 高（34 高的工具按鈕加上下各 4），工具按鈕與圖示垂直置中對齊；圖示本身的透明區不包含在版面留白內。以上尺寸皆為邏輯像素，不會收入更多選單。
@@ -19,6 +19,46 @@ Windows 主視窗由頂端工具列兼任標題列；macOS、Linux 維持系統�
 5. 工具列空白處由 `WindowDragArea` 記錄按下時的螢幕座標，滑鼠仍按住左鍵且移動超過 `QApplication.startDragDistance()` 時，才透過 Qt `startSystemMove()` 移動視窗。放開按鍵或雙按會清除待拖曳狀態；單擊不進入 Windows 的原生移動迴圈。
 
 `tests/test_window_chrome.py` 以真正的 Windows Qt 平台驗證邊框命中、最大化鈕命中、窄視窗按鈕可見性、標題列高度、最大化上緣補償、最小化與關閉事件，也在 100%／150% 縮放下，核對一般、調整大小、最大化、還原與最小化後還原的 Qt 尺寸及 Windows 客戶區尺寸，避免右側或下緣裁切。Windows 11 貼齊版面浮層需手動懸停確認。
+
+## macOS 標題列
+
+實作位於 `src/picview/mac_titlebar.py`（`MacChrome`，介面與 `WindowsChrome` 相同，由 `PicView.__init__` 依平台選用）。做法參考 RePDF 的 `window-titlebar.md`，並與 Windows 版共用 `WindowDragArea`。僅在 `sys.platform == "darwin"` 且 Qt 平台為 `cocoa` 時啟用；offscreen 測試不會碰 AppKit。
+
+macOS 保留系統標題列與原生紅黃綠按鈕，讓它透明，並把 Qt 內容延伸到標題列下方：
+
+1. **Qt 旗標（顯示前設定）**：`ExpandedClientAreaHint`、`NoTitleBarBackgroundHint`，並關閉 `WA_ContentsMarginsRespectsSafeArea`。
+2. **AppKit 設定**：`QWidget.winId()` 在 Cocoa 是 NSView，需送 `window` 訊息取得 NSWindow。以標準庫 `ctypes` 呼叫 `libobjc`（不依賴 PyObjC），每個 `objc_msgSend` 都宣告回傳與參數型別。NSWindow 加上 `FullSizeContentView`（`1 << 15`）、標題列透明、隱藏標題文字，並安裝空的 `NSToolbar`，`setToolbarStyle:` 使用 **`4`（unifiedCompact）**。`2` 是 Preference，不是 unifiedCompact。空 NSToolbar 只是讓 AppKit 排版紅黃綠按鈕，實際工具仍由 Qt 繪製；不要手動設定 `standardWindowButton()` 的 frame。
+3. **版面**：主工具列列高 38（Windows 為 42），上下內距 2，讓 34 高工具按鈕的中心落在紅黃綠按鈕中心；左側預留 70（加上視窗外邊距 8 為 78）給紅黃綠按鈕。
+4. **原生全螢幕**：以 `styleMask & (1 << 14)` 判斷（100 ms 計時器，另在 `WinIdChange`、`WindowStateChange` 時同步），全螢幕時左側預留改為 0，並隱藏空 NSToolbar，避免 macOS Tahoe 的自動隱藏遮住 Qt 工具列；離開後恢復。
+5. **拖曳**：空白處按住並超過拖曳距離才 `startSystemMove()`，雙按切換最大化／還原（沒有讀取系統「按兩下標題列」偏好）。
+
+### 紅黃綠按鈕看起來比 Finder 小：檢查最終執行檔 SDK
+
+按鈕由系統繪製，但執行檔以舊版 macOS SDK 建置時，macOS 26 會顯示舊版小按鈕；切換 toolbar style 不會改變。決定因素是**實際啟動的執行檔**的 SDK，不是 Python 或 Qt 版本：
+
+```sh
+xcrun vtool -show-build .venv/bin/python
+xcrun vtool -show-build dist/desktop/PicView.app/Contents/MacOS/PicView
+```
+
+- uv 管理的 Python（python-build-standalone）以固定的舊 SDK 建置：本專案實測 3.13.1 為 14.2，3.11.18、3.12.16、3.13.18、3.14.10 皆為 15.0。因此 `uv run python -m picview` 從原始碼執行一律顯示舊版小按鈕，與 Python 版本無關。Homebrew 的 Python 隨本機 SDK 建置（3.15.2 為 26.5）。
+- PyInstaller 建立 EXE 時，會把最終執行檔的 SDK 改成 Python 的版本。`packaging/picview.spec` 因此在 EXE 之後、COLLECT／BUNDLE 之前，若 bootloader 本身的 SDK ≥ 26，就恢復它並重新簽章；使用 uv Python 打包後的 `PicView` 執行檔實測為 SDK 26.2。這使用 PyInstaller 內部的 `osxutils`，升級 PyInstaller 時須重新檢查。專案排除 Tk，才可安全套用；不要把實際以舊 SDK 建置的 bootloader 標成 26。
+- SDK 版本與最低部署版本（`minos`）是兩件事，本作法不修改 `minos`。
+- 打包後以 `codesign --verify --deep --strict dist/desktop/PicView.app` 確認簽章。
+
+### 驗證與故障對照
+
+| 現象 | 優先檢查 |
+| --- | --- |
+| 紅黃綠按鈕是舊版小按鈕 | 最終執行檔 SDK 是否 ≥ 26（從原始碼以 uv Python 執行必然偏小，需看打包版） |
+| 紅黃綠按鈕落在工具列下緣 | `setToolbarStyle:` 是否誤用 `2`，正確為 `4` |
+| 按鈕與工具列中心不齊 | 列高 38、上下內距 2；QToolBar 是否被其他樣式加了 margin |
+| 全螢幕仍空出左側 | 是否直接讀 native style mask，計時器是否運作 |
+| 全螢幕工具列被遮住 | 是否隱藏空 NSToolbar、保留真正的 Qt 工具列 |
+
+macOS 原生行為只能在實機上以打包後的 `.app` 手動確認：按鈕大小與對齊、空白處拖曳、雙按、工具按鈕點擊、邊緣縮放、全螢幕進出與窄視窗。
+
+參考：[Qt 視窗旗標](https://doc.qt.io/qt-6/qt.html)、[NSWindow.ToolbarStyle](https://developer.apple.com/documentation/appkit/nswindow/toolbarstyle-swift.enum)、[Qt on macOS 26 Tahoe](https://www.qt.io/blog/qt-on-macos-26-tahoe)、[PyInstaller 建置 bootloader](https://pyinstaller.org/en/stable/bootloader-building.html)。
 
 ## 縮圖窗格焦點外框
 

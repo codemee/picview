@@ -33,7 +33,7 @@ from .raster_view import RasterState, RasterView, VIRTUAL_IMAGE_PIXELS
 from .network_io import is_network_path, scan_directory, LatestRequest, SCAN_POOL, IMAGE_POOL, decode_network_image, NetworkSvg
 from .thumbnails import THUMBNAILS, file_version
 from .system_menu import install_about_item, is_about_message
-from . import window_chrome
+from . import mac_titlebar, window_chrome
 from .utils import IMAGE_SUFFIXES, image_files, natural_key
 
 
@@ -4364,7 +4364,9 @@ class FolderTabs(QWidget):
 class PicView(QMainWindow):
     def __init__(self):
         super().__init__()
-        self.chrome = window_chrome.WindowsChrome(self) if window_chrome.enabled() else None
+        if window_chrome.enabled(): self.chrome = window_chrome.WindowsChrome(self)
+        elif mac_titlebar.enabled(): self.chrome = mac_titlebar.MacChrome(self)
+        else: self.chrome = None
         self.settings = load_settings()
         self.show_modified = self.settings.get("show_modified", True) is not False
         self.show_subfolders = self.settings.get("show_subfolders", True) is not False

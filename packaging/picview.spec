@@ -26,6 +26,13 @@ options = dict(
 )
 if is_macos:
     exe = EXE(pyz, a.scripts, [], exclude_binaries=True, **options)
+    # PyInstaller rewrites the executable's SDK to Python's (e.g. 14.2), which
+    # makes macOS 26 draw the old small traffic lights. Restore the bootloader's.
+    from PyInstaller.utils import osx as osxutils
+    bootloader_sdk = osxutils.get_macos_sdk_version(exe._bootloader_file("run", ""))
+    if bootloader_sdk >= (26, 0, 0):
+        osxutils.set_macos_sdk_version(exe.name, *bootloader_sdk)
+        osxutils.sign_binary(exe.name, exe.codesign_identity, exe.entitlements_file)
     contents = COLLECT(exe, a.binaries, a.datas, name="PicView", upx=False)
     app = BUNDLE(
         contents,
