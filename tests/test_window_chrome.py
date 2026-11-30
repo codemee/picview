@@ -1,10 +1,73 @@
-"""Exercise the native frame on Windows; offscreen Qt cannot test nonclient messages."""
+"""Exercise titlebar drag interaction and native Windows frame messages."""
 import os
 from pathlib import Path
 import subprocess
 import sys
 
 import pytest
+
+from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
+from PySide6.QtGui import QColor, QMouseEvent
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
+
+from picview.qt_app import PALETTE
+from picview.window_chrome import WindowDragArea
+from test_tabs import browser
+
+
+@pytest.fixture
+def drag_area(browser, monkeypatch):
+    window, _ = browser
+    moves, maximized = [], []
+    monkeypatch.setattr(window.windowHandle(), "startSystemMove", lambda: moves.append(True) or True)
+    area = WindowDragArea(window, lambda: maximized.append(True))
+    window.folder_toolbar.installEventFilter(area)
+    yield window, area, moves, maximized
+    window.folder_toolbar.removeEventFilter(area)
+
+
+def test_blank_toolbar_click_keeps_button_hover_and_clicks(drag_area):
+    window, area, moves, _ = drag_area
+    host = window.folder_toolbar
+    QTest.mouseClick(host, Qt.MouseButton.LeftButton, pos=QPoint(host.width() // 2, 17))
+    assert not moves
+    window.setFocus()
+    QTest.mouseMove(window.open_button, window.open_button.rect().center())
+    QTest.qWait(30)
+    assert window.open_button.underMouse()
+    assert window.open_button.grab().toImage().pixelColor(5, 5) == QColor(PALETTE["hover"])
+    clicked = []
+    window.open_button.clicked.disconnect()
+    window.open_button.clicked.connect(lambda: clicked.append(True))
+    QTest.mouseClick(window.open_button, Qt.MouseButton.LeftButton)
+    assert clicked and not moves
+
+
+def test_toolbar_move_requires_drag_threshold(drag_area):
+    window, area, moves, _ = drag_area
+    host = window.folder_toolbar
+    start = QPoint(host.width() // 2, 17)
+    QTest.mousePress(host, Qt.MouseButton.LeftButton, pos=start)
+    assert not moves
+    for distance, expected in ((QApplication.startDragDistance() - 1, 0),
+                               (QApplication.startDragDistance(), 1),
+                               (QApplication.startDragDistance() + 10, 1)):
+        position = start + QPoint(distance, 0)
+        event = QMouseEvent(QEvent.Type.MouseMove, QPointF(position),
+                            QPointF(host.mapToGlobal(position)), Qt.MouseButton.NoButton,
+                            Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier)
+        QApplication.sendEvent(host, event)
+        assert len(moves) == expected
+    QTest.mouseRelease(host, Qt.MouseButton.LeftButton, pos=start)
+
+
+def test_blank_toolbar_double_click_still_maximizes(drag_area):
+    window, area, moves, maximized = drag_area
+    host = window.folder_toolbar
+    QTest.mouseDClick(host, Qt.MouseButton.LeftButton, pos=QPoint(host.width() // 2, 17))
+    assert maximized == [True]
+    assert not moves
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows native frame")

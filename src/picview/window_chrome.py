@@ -54,6 +54,38 @@ class CaptionButton(QToolButton):
             painter.drawRect(x - 5, y - 5, 10, 10)
 
 
+class WindowDragArea(QObject):
+    """Start a native move only after a press becomes an actual drag."""
+    def __init__(self, window, toggle_maximized):
+        super().__init__(window)
+        self.window = window
+        self.toggle_maximized = toggle_maximized
+        self.press_position = None
+
+    def eventFilter(self, watched, event):
+        if event.type() == QEvent.Type.MouseButtonDblClick and event.button() == Qt.MouseButton.LeftButton:
+            self.press_position = None
+            self.toggle_maximized()
+            return True
+        if event.type() == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
+            self.press_position = event.globalPosition().toPoint()
+            return True
+        if event.type() == QEvent.Type.MouseMove and self.press_position is not None:
+            if not event.buttons() & Qt.MouseButton.LeftButton:
+                self.press_position = None
+                return False
+            distance = (event.globalPosition().toPoint() - self.press_position).manhattanLength()
+            if distance >= QApplication.startDragDistance():
+                self.press_position = None
+                self.window.windowHandle().startSystemMove()
+            return True
+        if event.type() == QEvent.Type.MouseButtonRelease and event.button() == Qt.MouseButton.LeftButton:
+            pressed = self.press_position is not None
+            self.press_position = None
+            return pressed
+        return False
+
+
 class WindowsChrome(QObject):
     def __init__(self, window):
         super().__init__(window)
@@ -108,8 +140,9 @@ class WindowsChrome(QObject):
         self.close_button = CaptionButton(self, "Close", self.window.close)
         for button in (self.minimize_button, self.maximize_button, self.close_button):
             title_layout.addWidget(button)
+        self.drag_area = WindowDragArea(self.window, self.toggle_maximized)
         for widget in (title_row, host, tool):
-            widget.installEventFilter(self)
+            widget.installEventFilter(self.drag_area)
 
     def install(self):
         hwnd = int(self.window.winId())
@@ -142,12 +175,6 @@ class WindowsChrome(QObject):
             if event.type() == QEvent.Type.WindowStateChange and hasattr(self, "maximize_button"):
                 self.refresh_labels()
             return False
-        if event.type() == QEvent.Type.MouseButtonDblClick and event.button() == Qt.MouseButton.LeftButton:
-            self.toggle_maximized()
-            return True
-        if event.type() == QEvent.Type.MouseButtonPress and event.button() == Qt.MouseButton.LeftButton:
-            self.window.windowHandle().startSystemMove()
-            return True
         return False
 
     def over_maximize(self, x, y):
