@@ -45,6 +45,39 @@ def browser(tmp_path, monkeypatch):
     app.processEvents()
 
 
+@pytest.mark.parametrize("startup", ["empty", "restored", "paths"])
+def test_startup_focuses_thumbnails(tmp_path, monkeypatch, startup):
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    folder = tmp_path / "images"
+    folder.mkdir()
+    Image.new("RGB", (120, 80), "red").save(folder / "image.png")
+    if startup == "restored":
+        save_settings({"tabs": [{"folder": str(folder)}], "active_tab": 0})
+    app = QApplication.instance() or QApplication([])
+    window = PicView()
+    try:
+        window.show()
+        if startup == "paths":
+            qt_app.open_startup_paths(window, [str(folder)])
+        window.activateWindow()
+        page = window.current_tab()
+        wait_until(lambda: page.thumbs.scroll.hasFocus())
+        assert window.input_pane == "thumb"
+        assert page.thumbs.property("inputFocused")
+        assert not page.image.property("inputFocused")
+        if startup != "empty":
+            assert page.folder == folder
+        thumb_size = page.thumbs.slider.value()
+        image_zoom = page.image.slider.value()
+        QTest.keyClick(page.thumbs.scroll, Qt.Key.Key_Minus)
+        assert page.thumbs.slider.value() == thumb_size - 10
+        assert page.image.slider.value() == image_zoom
+    finally:
+        window.close()
+        window.deleteLater()
+        app.processEvents()
+
+
 def test_shortcut_tooltips_follow_language_and_new_tabs(browser):
     window, folders = browser
     for folder in folders:

@@ -33,10 +33,13 @@ def test_thumbnail_focus_border_stays_above_flush_tab_strip(browser, theme):
         bar = window.tabs.bar
         x = bar.mapTo(page.thumbs, bar.tabRect(index).center()).x()
         pixels = page.thumbs.grab().toImage()
-        accent = QColor(PALETTE["accent"])
-        assert pixels.pixelColor(x, 1) == accent
-        assert pixels.pixelColor(pixels.width() - 2, pixels.height() // 2) == accent
-        assert pixels.pixelColor(pixels.width() // 2, pixels.height() - 2) == accent
+        focus = QColor("#806994" if theme == "dark" else "#add6ff")
+        assert pixels.pixelColor(x, 0) == focus
+        assert pixels.pixelColor(pixels.width() - 1, pixels.height() // 2) == focus
+        assert pixels.pixelColor(pixels.width() // 2, pixels.height() - 1) == focus
+        assert pixels.pixelColor(x, 1) == focus
+        assert pixels.pixelColor(pixels.width() - 2, pixels.height() // 2) == focus
+        assert pixels.pixelColor(pixels.width() // 2, pixels.height() - 2) == focus
         # The border must not intercept thumbnail or tab clicks.
         point = page.thumbs.scroll.viewport().mapToGlobal(QPoint(4, 4))
         target = QApplication.widgetAt(point)
@@ -44,7 +47,7 @@ def test_thumbnail_focus_border_stays_above_flush_tab_strip(browser, theme):
         assert target is page.thumbs.scroll.viewport() or page.thumbs.scroll.viewport().isAncestorOf(target)
         page.image.scroll.setFocus()
         wait_until(lambda: not page.thumbs.property("inputFocused"))
-        assert page.thumbs.grab().toImage().pixelColor(x, 1) != accent
+        assert page.thumbs.grab().toImage().pixelColor(x, 0) != focus
 
 
 def current_tab_visible(window):

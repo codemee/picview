@@ -122,7 +122,7 @@ When launched through Python/uv on macOS, the Dock uses the PicView icon, but th
 - Large-image rendering improvements are shared across platforms. The network-drive optimizations above currently activate only on Windows; SMB shares mounted under `/Volumes/...` on macOS still use the standard loading path.
 - Resizing panes rearranges existing thumbnails without decoding every image again.
 - Image and thumbnail panes have their own size panels. Comparison mode uses one shared zoom panel at the bottom-right of the whole comparison area, targeting the selected image. Leaving comparison restores the image panel immediately if the pointer remains over its pane.
-- The settings panel and window title show the current version, for example **PicView v0.1.35**. On Windows, the window title remains available in the taskbar and Alt+Tab.
+- The settings panel and window title show the current version, for example **PicView v0.1.36**. On Windows, the window title remains available in the taskbar and Alt+Tab.
 
 ### Browse subfolders
 
@@ -253,14 +253,14 @@ macOS provides two separate ways to open items. Both require the packaged `PicVi
 - Hold and drag an image or pane title toward another comparison pane to reorder them. An image preview follows the pointer, a dashed placeholder marks its position, and other images shift to preview the order. Release in the first or second half to place it before or after that pane.
 - When thumbnails and images are stacked, comparison images sit side by side. When thumbnails and images sit side by side, comparison images are stacked.
 - Switching the selected comparison image or tab keeps the outer pane layout fixed. Leaving comparison keeps that layout across tabs.
-- Full screen in comparison mode shows every compared image, with space around the screen edges and between panes. Images sit side by side on wide screens and stack on portrait screens. Each image initially fits without enlarging beyond its original size. The active image has an accent outline; click a pane or press <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> to switch. The toolbar also toggles synchronized operations.
+- Full screen in comparison mode shows every compared image, with space around the screen edges and between panes. Images sit side by side on wide screens and stack on portrait screens. Each image initially fits without enlarging beyond its original size. The active image has an outline in the theme's soft focus color; click a pane or press <kbd>Tab</kbd> / <kbd>Shift</kbd>+<kbd>Tab</kbd> to switch. The toolbar also toggles synchronized operations.
 - Switch to each tab and select its image from the thumbnails.
 - Comparison panes share one toolbar above the images.
 - When an image is large enough to scroll, hold the left mouse button and drag to pan. Comparison panes can still be reordered by dragging their titles.
 - The thumbnail or image pane outline marks input focus. Use <kbd>+</kbd>/<kbd>-</kbd>, optionally with <kbd>Ctrl</kbd>, to zoom the focused pane; <kbd>0</kbd> or <kbd>Ctrl</kbd>+<kbd>0</kbd> restores the default thumbnail size or actual image size. Use <kbd>Command</kbd> on macOS. Hold <kbd>Ctrl</kbd> (or <kbd>Command</kbd> on macOS) while scrolling the mouse wheel to zoom.
 - Full screen supports the same panning and zoom shortcuts, with flat scrollbars matching the main window. Full-screen comparison zoom targets the selected image.
-- Input focus outlines use the same theme accent as the slider handles. In full screen, <kbd>Alt</kbd>+<kbd>F</kbd> toggles fit for the selected image.
-- The shared toolbar shows “Comparison mode” with a tinted background, while individual panes show their filenames. The comparison area's outer accent outline marks input focus and is mutually exclusive with the thumbnail pane's focus outline. Individual image outlines identify the active comparison image.
+- The thumbnail pane receives input focus on startup. Input focus outlines are 2px wide, using pale blue (`#ADD6FF`) in light mode and muted purple (`#806994`) in the dark EVA theme. In full screen, <kbd>Alt</kbd>+<kbd>F</kbd> toggles fit for the selected image.
+- The shared toolbar shows “Comparison mode” with a tinted background, while individual panes show their filenames. The comparison area's outer outline uses the theme's soft focus color to mark input focus and is mutually exclusive with the thumbnail pane's focus outline. Individual image outlines identify the active comparison image.
 - Switching comparison images preserves fit behavior and presents the completed layout together, avoiding flashes from toolbar moves or briefly appearing scrollbars.
 - The shared image toolbar has an End comparison button that closes comparison mode at once.
 - Click an image pane to select it, show its corresponding tab and thumbnails, and target it with the shared toolbar; an accent-colored border marks the selection.

@@ -42,6 +42,7 @@ DARK_IMAGE_BACKGROUND = "#1c1729"
 THUMBNAIL_SELECTED = "#6ec8ff"
 PALETTE = {"surface": "#f4f7f8", "card": "#ffffff", "edge": "#c7d3d8", "accent": THUMBNAIL_SELECTED, "text": "#172a31", "muted": "#526a73", "pane": IMAGE_BACKGROUND,
            "thumbnail_card": "#f6f8fb", "thumbnail_edge": "#cbd3df",
+           "pane_focus": "#add6ff",
            "focus": "#1677ff", "selection": THUMBNAIL_SELECTED, "selection_text": "#153047", "active_text": "#ffffff", "hover": "#e2e6ed", "pressed": "#d5dbe4", "warm": "#172a31"}
 THEME_REVISION = 0
 SLIDER_WIDTH = 160
@@ -131,7 +132,7 @@ def paint_card_background(widget):
     painter.drawRoundedRect(QRectF(widget.rect()), 12, 12)
     if widget.property("inputFocused"):
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.setPen(QPen(QColor(PALETTE["accent"]), 2))
+        painter.setPen(QPen(QColor(PALETTE["pane_focus"]), 2))
         painter.drawRoundedRect(QRectF(widget.rect()).adjusted(1, 1, -1, -1), 11, 11)
     painter.end()
 
@@ -162,7 +163,7 @@ class PaneFocusOutline(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.setPen(QPen(QColor(PALETTE["accent"]), 2))
+        painter.setPen(QPen(QColor(PALETTE["pane_focus"]), 2))
         painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 11, 11)
 
 
@@ -251,6 +252,7 @@ def use_system_palette(app: QApplication) -> None:
         "muted": pal.color(QPalette.ColorRole.PlaceholderText).name(),
         "pane": DARK_IMAGE_BACKGROUND if dark else IMAGE_BACKGROUND,
         "accent": "#a5ef4b" if dark else THUMBNAIL_SELECTED,
+        "pane_focus": "#806994" if dark else "#add6ff",
         "focus": "#a5ef4b" if dark else "#1677ff",
         "selection": "#3b2a53" if dark else THUMBNAIL_SELECTED,
         "selection_text": "#f0eaf8" if dark else "#153047",
@@ -3938,7 +3940,7 @@ class ComparisonFullscreen(QMainWindow):
             active = tab is page
             frame.setStyleSheet(
                 f"QFrame#comparisonFullscreenPane{{border:2px solid "
-                f"{PALETTE['accent'] if active else 'transparent'};border-radius:8px;}}")
+                f"{PALETTE['pane_focus'] if active else 'transparent'};border-radius:8px;}}")
             self.titles[tab].setStyleSheet(
                 f"color:{PALETTE['accent'] if active else PALETTE['text']};"
                 f"font-weight:{'600' if active else '400'};")
@@ -4392,7 +4394,8 @@ class PicView(QMainWindow):
         self.sync_enabled = False
         self._syncing_tools = False
         app = QApplication.instance()
-        self.input_pane = "image"
+        self.input_pane = "thumb"
+        self._startup_focus_pending = True
         app.focusChanged.connect(self.track_input_focus)
         self.system_palette = QPalette(app.palette())
         self.theme_mode = self.settings.get("theme", "system")
@@ -4418,6 +4421,14 @@ class PicView(QMainWindow):
         super().showEvent(event)
         if self.chrome is not None: self.chrome.install()
         self.refresh_system_menu()
+        if self._startup_focus_pending:
+            self._startup_focus_pending = False
+            QTimer.singleShot(0, self, self.focus_startup_thumbnails)
+
+    def focus_startup_thumbnails(self):
+        page = self.current_tab()
+        if page is not None:
+            page.thumbs.scroll.setFocus(Qt.FocusReason.OtherFocusReason)
 
     def setup_application_menu(self):
         if self.about_action is not None: return
