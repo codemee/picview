@@ -101,7 +101,7 @@ When launched through Python/uv on macOS, the Dock uses the PicView icon, but th
 
 - Resize the window down to **260 × 220 px**.
 - Open folder, folder navigation, sorting, and settings use a separate full-width toolbar at the top of the main window.
-- The main window, single-image, and shared comparison toolbars are all 42 high, with 34×34 tool buttons and 4 of vertical padding on each side. The tab-list dropdown uses 20×34, and overflow panels use the same button dimensions. The thumbnail tab strip is 34 high, and the main window toolbar blends directly into the window background. All dimensions are logical pixels.
+- The main window, single-image, and shared comparison toolbars are all 42 high, with 32×32 tool-button hover backgrounds centered vertically with 5 of space on each side; icons remain 20×20. The tab-list dropdown uses 20×32, and overflow panels use the same button dimensions. The thumbnail tab strip is 34 high, and the main window toolbar blends directly into the window background. All dimensions are logical pixels.
 - Panes sit directly below the toolbar, with redundant vertical spacing removed above pane toolbars and between those toolbars and their content.
 - The thumbnail pane shows a complete outline when it has keyboard focus. The outline stays visible across tab switches and window resizes, above the tab-strip background.
 - Drag the dotted handle to the left of the thumbnail tabs or the image toolbar to a top, bottom, left, or right window edge to arrange the panes and choose their order. Drag the divider to resize them. The pane layout is shared across tabs and stays fixed when switching tabs.
@@ -122,7 +122,7 @@ When launched through Python/uv on macOS, the Dock uses the PicView icon, but th
 - Large-image rendering improvements are shared across platforms. The network-drive optimizations above currently activate only on Windows; SMB shares mounted under `/Volumes/...` on macOS still use the standard loading path.
 - Resizing panes rearranges existing thumbnails without decoding every image again.
 - Image and thumbnail panes have their own size panels. Comparison mode uses one shared zoom panel at the bottom-right of the whole comparison area, targeting the selected image. Leaving comparison restores the image panel immediately if the pointer remains over its pane.
-- The settings panel and window title show the current version, for example **PicView v0.1.36**. On Windows, the window title remains available in the taskbar and Alt+Tab.
+- The settings panel and window title show the current version, for example **PicView v0.1.37**. On Windows, the window title remains available in the taskbar and Alt+Tab.
 
 ### Browse subfolders
 

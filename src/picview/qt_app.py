@@ -419,7 +419,7 @@ class IconButton(QToolButton):
     def __init__(self, icon: str, tip: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.kind = icon
-        self.setToolTip(tip); self.setFixedSize(34, 34); self.setIconSize(QSize(20, 20))
+        self.setToolTip(tip); self.setFixedSize(32, 32); self.setIconSize(QSize(20, 20))
         self.toggled.connect(lambda _checked: self.refresh_icon())
         self.refresh_icon()
 
@@ -432,12 +432,12 @@ class IconButton(QToolButton):
 
     def set_compact(self):
         self.setProperty("compact_toolbar", True)
-        self.setFixedSize(20 if self.property("toolbar_dropdown") else 34, 34)
+        self.setFixedSize(20 if self.property("toolbar_dropdown") else 32, 32)
         self.refresh_icon()
 
     def set_dropdown(self):
         self.setProperty("toolbar_dropdown", True)
-        self.setFixedSize(20, 34)
+        self.setFixedSize(20, 32)
         self.refresh_icon()
 
     def refresh_icon(self) -> None:
