@@ -217,6 +217,7 @@ class ImageStatusLabel(QLabel):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.details = ""
+        self.bottom_margin = 0
         self.setObjectName("imageStatusLabel")
         self.setTextFormat(Qt.TextFormat.PlainText)
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
@@ -234,6 +235,33 @@ class ImageStatusLabel(QLabel):
     def resizeEvent(self, event):
         super().resizeEvent(event)
         self.refresh_text()
+
+    def paintEvent(self, event):
+        # Draw "  |  " dividers like toolbar separators instead of text glyphs.
+        painter = QPainter(self)
+        metrics = painter.fontMetrics()
+        gap = metrics.horizontalAdvance("  |  ")
+        line = QColor(PALETTE["edge"])
+        line.setAlpha(110)
+        x = 0
+        # Center against the whole status bar, not this label's own box.
+        bar = self.parentWidget()
+        height = self.height()
+        top = (bar.height() + self.bottom_margin - height) // 2 - self.y() if bar is not None else 0
+        # Never shift below the label's own box, or the glyphs get clipped.
+        top = min(top, height - metrics.height() - 2)
+        for index, part in enumerate(self.text().split("  |  ")):
+            if index:
+                painter.setPen(line)
+                mid = x + gap // 2
+                center = top + height // 2
+                painter.drawLine(mid, center - 9, mid, center + 8)
+                x += gap
+            painter.setPen(QColor(PALETTE["muted"]))
+            painter.drawText(x, top, metrics.horizontalAdvance(part) + 2, height,
+                             Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft, part)
+            x += metrics.horizontalAdvance(part)
+        painter.end()
 
 
 def use_system_palette(app: QApplication) -> None:
@@ -1007,11 +1035,7 @@ class FullscreenImageToolbar(QFrame):
         self.raise_()
 
     def separator(self):
-        line = QFrame(self)
-        line.setFrameShape(QFrame.Shape.VLine)
-        line.setStyleSheet(f"color:{PALETTE['edge']};")
-        line.setFixedHeight(24)
-        return line
+        return ToolbarSeparator()
 
     def toggle_fit(self, checked):
         pane = self.page.image
@@ -3792,8 +3816,8 @@ class ComparisonArea(QWidget):
         self.toolbar_image = None
         self.zoom_panel = None
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(3, 3, 3, 3)
-        layout.setSpacing(0)
+        layout.setContentsMargins(16, 3, 16, 8)
+        layout.setSpacing(10)
         self.header = QFrame()
         self.header.setObjectName("comparisonToolbar")
         self.header.setFixedHeight(TOOLBAR_HEIGHT)
@@ -3843,6 +3867,15 @@ class ComparisonArea(QWidget):
     def paintEvent(self, event):
         super().paintEvent(event)
         paint_card_background(self)
+        # Gray backdrop behind the panes, so their rounded corners sit on gray
+        # while the card's white margin stays visible around it.
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(PALETTE["pane"]))
+        # The gray area is larger than the panes so each pane is inset from it.
+        painter.drawRoundedRect(QRectF(self.split.geometry().adjusted(-6, -6, 6, 6)), 12, 12)
+        painter.end()
 
     def set_layout_orientation(self, orientation):
         target = Qt.Orientation.Horizontal if orientation == Qt.Orientation.Vertical else Qt.Orientation.Vertical
@@ -5010,6 +5043,9 @@ class PicView(QMainWindow):
         if host is not None and self.notification_bar.parentWidget() is not host:
             host.layout().addWidget(self.notification_bar)
             self.notification_bar.show()
+            # A single pane keeps an 8px bottom margin below the bar; center
+            # the text across bar + margin so it sits mid-way to the pane edge.
+            self.image_status.bottom_margin = host.layout().contentsMargins().bottom() if isinstance(host, ImagePane) else 0
         page = self.navigation_page()
         pane = page.image if page is not None else None
         path = pane.path if pane is not None else None
