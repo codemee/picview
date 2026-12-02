@@ -101,7 +101,7 @@ When launched through Python/uv on macOS, the Dock uses the PicView icon, but th
 
 - Resize the window down to **260 × 220 px**.
 - Open folder, folder navigation, sorting, and settings use a separate full-width toolbar at the top of the main window.
-- The main window, single-image, and shared comparison toolbars are all 42 high, with 32×32 tool-button hover backgrounds centered vertically with 5 of space on each side; icons remain 20×20. The tab-list dropdown uses 20×32, and overflow panels use the same button dimensions. The thumbnail tab strip is 34 high, and the main window toolbar blends directly into the window background. All dimensions are logical pixels.
+- The main window, single-image, and shared comparison toolbars are all 42 high, with 32×32 tool-button hover backgrounds centered vertically with 5 of space on each side; icons remain 20×20. The tab-list dropdown uses 20×32, and overflow panels use the same button dimensions. The thumbnail pane toolbar is also 42 high, with the 34-high tab strip centered inside it, and the main window toolbar blends directly into the window background. All dimensions are logical pixels.
 - Panes sit directly below the toolbar, with redundant vertical spacing removed above pane toolbars and between those toolbars and their content.
 - The thumbnail pane shows a complete outline when it has keyboard focus. The outline stays visible across tab switches and window resizes, above the tab-strip background.
 - Drag the dotted handle to the left of the thumbnail tabs or the image toolbar to a top, bottom, left, or right window edge to arrange the panes and choose their order. Drag the divider to resize them. The pane layout is shared across tabs and stays fixed when switching tabs.
@@ -122,7 +122,7 @@ When launched through Python/uv on macOS, the Dock uses the PicView icon, but th
 - Large-image rendering improvements are shared across platforms. The network-drive optimizations above currently activate only on Windows; SMB shares mounted under `/Volumes/...` on macOS still use the standard loading path.
 - Resizing panes rearranges existing thumbnails without decoding every image again.
 - Image and thumbnail panes have their own size panels. Comparison mode uses one shared zoom panel at the bottom-right of the whole comparison area, targeting the selected image. Leaving comparison restores the image panel immediately if the pointer remains over its pane.
-- The settings panel and window title show the current version, for example **PicView v0.1.38**. On Windows, the window title remains available in the taskbar and Alt+Tab.
+- The settings panel and window title show the current version, for example **PicView v0.1.39**. On Windows, the window title remains available in the taskbar and Alt+Tab.
 
 ### Browse subfolders
 
@@ -241,7 +241,7 @@ macOS provides two separate ways to open items. Both require the packaged `PicVi
 
 ### Compare images
 
-- The status bar at the bottom of the image pane shows the current image's filename, pixel dimensions, format, file size, and position in its folder. Comparison mode follows the active image. Items are separated by thin dividers styled like the toolbar's. Hover for the full path and details; image information returns after temporary notifications end. In comparison mode, the toolbar, image area, and status bar sit inside one rounded frame, with spacing between it and each image's rounded frame.
+- The status bar at the bottom of the image pane shows the current image's filename, pixel dimensions, format, file size, and position in its folder. Comparison mode follows the active image. Items are separated by thin dividers styled like the toolbar's. Hover for the full path and details; image information returns after temporary notifications end. In comparison mode, the toolbar, image area, and status bar sit inside one rounded frame, with 4 of spacing between them and each image's rounded frame. Single-image, thumbnail, and comparison panes share a 2-wide white margin.
 
 - Drag a tab or thumbnail onto an image pane to keep that image and add the dragged image to a comparison.
 - Drag onto any comparison pane to add more images in drop order. Space is shared equally; adding stops when the panes would become too small.

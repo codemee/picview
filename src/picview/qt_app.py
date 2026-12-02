@@ -145,15 +145,25 @@ class PaneFocusOutline(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_NoSystemBackground)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setGeometry(pane.rect())
-        self.setVisible(bool(pane.property("inputFocused")))
+        self.pane = pane
+        self.state = None
+        self.sync()
         pane.installEventFilter(self)
+
+    def sync(self):
+        """Show the outline for input focus, or the accent for a selected comparison pane."""
+        selected = bool(getattr(self.pane, "comparison_selected", False))
+        state = (selected, bool(self.pane.property("inputFocused")))
+        if state == self.state: return
+        self.state = state
+        self.setVisible(any(state))
+        self.update()
 
     def eventFilter(self, pane, event):
         if event.type() == QEvent.Type.Resize:
             self.setGeometry(pane.rect())
         elif event.type() == QEvent.Type.DynamicPropertyChange and event.propertyName() == b"inputFocused":
-            self.setVisible(bool(pane.property("inputFocused")))
-            self.update()
+            self.sync()
         if event.type() in (QEvent.Type.Show, QEvent.Type.ChildPolished,
                             QEvent.Type.LayoutRequest, QEvent.Type.DynamicPropertyChange):
             self.raise_()
@@ -163,7 +173,8 @@ class PaneFocusOutline(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.setPen(QPen(QColor(PALETTE["pane_focus"]), 2))
+        selected = bool(getattr(self.pane, "comparison_selected", False))
+        painter.setPen(QPen(QColor(PALETTE["accent" if selected else "pane_focus"]), 2))
         painter.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 11, 11)
 
 
@@ -1341,7 +1352,7 @@ class ThumbnailPane(QFrame):
         self.directories = []
         self.folder_buttons = {}
         self.selected_directory = None
-        self.setObjectName("card"); layout=QVBoxLayout(self); layout.setContentsMargins(10,0,10,8); layout.setSpacing(0)
+        self.setObjectName("card"); layout=QVBoxLayout(self); layout.setContentsMargins(2,0,2,2); layout.setSpacing(0)
         self.header_widget = QWidget(self)
         self.header_widget.setFixedHeight(34)
         self.header_widget.setMinimumWidth(0)
@@ -1359,6 +1370,10 @@ class ThumbnailPane(QFrame):
         header.insertWidget(1, self.tab_slot, 1)
         header.takeAt(2)  # The tab slot supplies the flexible space.
         compact_toolbar(self.header_widget)
+        # Match the 42px single-image toolbar; the tab strip inside stays 34px.
+        self.header_widget.setFixedHeight(TOOLBAR_HEIGHT)
+        self.tab_slot.setFixedHeight(TOOLBAR_HEIGHT)
+        self.drag_handle.setFixedHeight(TOOLBAR_HEIGHT)
         self.context_menu = QMenu(self)
         self.scroll=QScrollArea(); self.scroll.setWidgetResizable(True); self.scroll.setFrameShape(QFrame.Shape.NoFrame); set_widget_background(self.scroll.viewport(), PALETTE["pane"]); self.grid_host=QWidget(); self.grid_host.setObjectName("thumbnailGrid"); set_widget_background(self.grid_host, PALETTE["pane"]); self.grid=QGridLayout(self.grid_host); self.grid.setAlignment(Qt.AlignmentFlag.AlignTop|Qt.AlignmentFlag.AlignLeft); self.scroll.setWidget(self.grid_host); layout.addWidget(self.scroll)
         self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
@@ -1966,7 +1981,7 @@ class ImagePane(QFrame):
 
     def __init__(self, labels, parent=None):
         super().__init__(parent); self.labels=labels; self.path=None; self.frames=[]; self.index=0; self.rotation=0; self.fh=False; self.fv=False; self.zoom=1.0; self.fit_to_pane=False; self.auto_scale=False; self._applying_auto_scale=False; self.display_scale=1.0; self.fullscreen_zoom=None; self.fullscreen_display_scale=1.0; self.full_window=None; self.timer=QTimer(self); self.timer.timeout.connect(self.next_frame)
-        self.setObjectName("card"); layout=QVBoxLayout(self); layout.setContentsMargins(10,0,10,8); layout.setSpacing(0)
+        self.setObjectName("card"); layout=QVBoxLayout(self); layout.setContentsMargins(2,0,2,2); layout.setSpacing(0)
         self.comparison_title = None
         self.crop = (0., 0., 1., 1.)
         self.undo_stack = []
@@ -2084,6 +2099,7 @@ class ImagePane(QFrame):
         for widget in self.findChildren(QWidget): widget.installEventFilter(self)
         self.viewport_interaction = ViewportInteraction(self.scroll, self.label,
             lambda direction: self.adjust_zoom(direction * 10), self.interacted.emit)
+        self.focus_outline = PaneFocusOutline(self)
 
     def update_shortcut_tooltips(self):
         self.splice_button.setToolTip(shortcut_tooltip(self.labels["splice"], "Alt+J"))
@@ -2140,14 +2156,11 @@ class ImagePane(QFrame):
     def paintEvent(self, event):
         super().paintEvent(event)
         paint_card_background(self)
-        if self.comparison_selected:
-            painter = QPainter(self)
-            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-            painter.setPen(QPen(QColor(PALETTE["accent"]), 2))
-            painter.drawRoundedRect(self.rect().adjusted(1, 1, -2, -2), 10, 10)
-            painter.end()
+        self.focus_outline.sync()
 
     def eventFilter(self, watched, event):
+        if watched is self.scroll and event.type() == QEvent.Type.Resize:
+            self.update_scroll_mask()
         if (watched in (self.scroll, self.label, self.scroll.viewport()) and self.label.splice_active
                 and event.type() == QEvent.Type.KeyPress and event.key() == Qt.Key.Key_Escape):
             self.cancel_splice()
@@ -2316,6 +2329,7 @@ class ImagePane(QFrame):
     def set_comparison_mode(self, title=None):
         self.comparison_title = title
         comparing = title is not None
+        QTimer.singleShot(0, self, self.update_scroll_mask)
         self.filename_label.setProperty("toolbar_available", comparing)
         self.filename_label.setVisible(comparing)
         self.toolbar.setStretch(self._toolbar_stretch_index, 0 if comparing else 1)
@@ -2894,7 +2908,21 @@ class ImagePane(QFrame):
         return True
     def resizeEvent(self,e):
         super().resizeEvent(e)
+        self.update_scroll_mask()
         if hasattr(self, "resize_refresh_timer"): self.resize_refresh_timer.start(0)
+    def update_scroll_mask(self):
+        # In comparison mode the gray image area ends at the pane's rounded
+        # bottom corners; clip it so it doesn't square them off.
+        if self.comparison_title is None:
+            self.scroll.clearMask()
+            return
+        rect = self.scroll.rect()
+        radius = 10
+        path = QPainterPath()
+        # QRegion built from a polygon drops its right/bottom edge pixel, so
+        # grow the shape by one pixel to keep the image area flush.
+        path.addRoundedRect(QRectF(rect.x(), rect.y() - radius, rect.width() + 1, rect.height() + radius + 1), radius, radius)
+        self.scroll.setMask(QRegion(path.toFillPolygon().toPolygon()))
     def refresh_after_resize(self):
         self.apply_default_zoom()
         self.render()
@@ -3816,8 +3844,8 @@ class ComparisonArea(QWidget):
         self.toolbar_image = None
         self.zoom_panel = None
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, 3, 16, 8)
-        layout.setSpacing(10)
+        layout.setContentsMargins(4, 3, 4, 4)
+        layout.setSpacing(4)
         self.header = QFrame()
         self.header.setObjectName("comparisonToolbar")
         self.header.setFixedHeight(TOOLBAR_HEIGHT)
@@ -3874,7 +3902,7 @@ class ComparisonArea(QWidget):
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(PALETTE["pane"]))
         # The gray area is larger than the panes so each pane is inset from it.
-        painter.drawRoundedRect(QRectF(self.split.geometry().adjusted(-6, -6, 6, 6)), 12, 12)
+        painter.drawRoundedRect(QRectF(self.split.geometry().adjusted(-2, -2, 2, 2)), 12, 12)
         painter.end()
 
     def set_layout_orientation(self, orientation):

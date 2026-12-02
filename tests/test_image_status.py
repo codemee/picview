@@ -62,11 +62,12 @@ def test_status_background_and_text_stay_inside_pane_margins(browser):
         QTest.qWait(50)
         bar, label = window.notification_bar, window.image_status
         assert bar.parentWidget() is page.image
-        assert bar.x() == page.image.layout().contentsMargins().left()
-        assert bar.width() == page.image.width() - 20
+        margins = page.image.layout().contentsMargins()
+        assert bar.x() == margins.left()
+        assert bar.width() == page.image.width() - margins.left() - margins.right()
         assert bar.rect().contains(label.geometry())
         assert label.height() >= label.fontMetrics().height()
-        assert bar.y() + bar.height() <= page.image.height() - 8
+        assert bar.y() + bar.height() <= page.image.height() - margins.bottom()
 
 
 def test_filename_and_unsaved_marker_live_in_status_bar(browser, monkeypatch):

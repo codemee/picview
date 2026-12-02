@@ -161,14 +161,15 @@ def test_folder_tools_use_main_toolbar_and_tabs_stay_in_thumbnail_pane(browser):
     assert window.direction_button.geometry().right() < window.settings_button.x()
     page_top = page.mapTo(window, QPoint(0, 0)).y()
     assert page_top == window.folder_toolbar_host.mapTo(window, QPoint(0, window.folder_toolbar_host.height())).y()
-    assert window.tabs.strip.mapTo(window, QPoint()).y() == page.thumbs.mapTo(window, QPoint()).y()
+    # The 34px tab strip is centered inside the 42px thumbnail toolbar.
+    assert window.tabs.strip.mapTo(window, QPoint()).y() == page.thumbs.mapTo(window, QPoint()).y() + 4
     assert window.tabs.strip.height() == 34
     assert window.open_button.y() == (window.folder_toolbar.height() - window.open_button.height()) // 2
     assert window.open_button.x() == 0
     assert window.open_button.height() == 32
     assert page.image.toolbar_widget.height() == window.folder_toolbar_host.height() == 42
     assert page.image.save_button.height() == 32
-    assert page.thumbs.drag_handle.height() == 34
+    assert page.thumbs.drag_handle.height() == page.thumbs.header_widget.height() == 42
 
 
 @pytest.mark.parametrize("orientation", [Qt.Orientation.Horizontal, Qt.Orientation.Vertical])
