@@ -149,6 +149,7 @@ def test_crop_fit_remains_stable_and_tools_work_in_overflow(browser):
     pane = window.open_folder(folders[0], path).image
     window.set_orientation(Qt.Orientation.Horizontal)
     window.resize(260, 350)
+    window.current_tab().split.setSizes([200, 60])
     controller = pane.toolbar_overflow
     wait_until(lambda: pane.crop_button in controller.overflowed)
     controller.populate_menu()
@@ -160,8 +161,10 @@ def test_crop_fit_remains_stable_and_tools_work_in_overflow(browser):
     QApplication.processEvents()
     pane.refresh_after_resize()
     assert pane.fit_to_pane
-    assert pane.label.width() < pane.scroll.viewport().width()
-    assert pane.label.height() < pane.scroll.viewport().height()
+    # The fixed outer inset now supplies the gap around the crop canvas.
+    assert pane.label.width() <= pane.scroll.viewport().width()
+    assert pane.label.height() <= pane.scroll.viewport().height()
+    assert pane.scroll.viewport().mapTo(pane.scroll, QPoint(0, 0)) == QPoint(4, 4)
     window.resize(260, 350)
     pane.undo()
     assert pane.image_size() == (1800, 1200)

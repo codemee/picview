@@ -64,13 +64,13 @@ def test_fullscreen_zoom_shortcut_changes_fullscreen_scale(browser):
     wait_until(lambda: QApplication.activeWindow() is pane.full_window)
     QTest.keyClick(pane.full_window, Qt.Key.Key_Plus)
     assert pane.fullscreen_zoom is not None
-    QTest.keyClick(pane.full_window, Qt.Key.Key_0)
+    QTest.keyClick(pane.full_window, Qt.Key.Key_0, Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier)
     assert pane.fullscreen_zoom == 1.0
     pane.full_window.close()
 
 
 @pytest.mark.parametrize("compare", [False, True])
-def test_alt_f_fits_active_fullscreen_image(browser, compare):
+def test_ctrl_zero_fits_active_fullscreen_image(browser, compare):
     window, folders = browser
     first = window.open_folder(folders[0])
     if compare:
@@ -88,9 +88,9 @@ def test_alt_f_fits_active_fullscreen_image(browser, compare):
     pane = toolbar.page.image
     toolbar.set_zoom(2000)
     assert pane.fullscreen_zoom == 2.0
-    QTest.keyClick(full, Qt.Key.Key_F, Qt.KeyboardModifier.AltModifier)
+    QTest.keyClick(full, Qt.Key.Key_0, Qt.KeyboardModifier.ControlModifier)
     assert pane.fullscreen_zoom is None
     assert toolbar.fit_button.isChecked()
-    QTest.keyClick(full, Qt.Key.Key_F, Qt.KeyboardModifier.AltModifier)
+    QTest.keyClick(full, Qt.Key.Key_0, Qt.KeyboardModifier.ControlModifier)
     assert pane.fullscreen_zoom == 1.0
     full.close()

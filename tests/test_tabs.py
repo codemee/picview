@@ -91,8 +91,8 @@ def test_shortcut_tooltips_follow_language_and_new_tabs(browser):
         for tab in window.pages():
             window.tabs.setCurrentWidget(tab)
             assert tab.image.full.toolTip() == f"{window.t['full']} (F11)"
-            assert tab.image.zoom_label.toolTip() == f"{window.t['edit_zoom']} (+ / - / 0)"
-            assert tab.image.zoom_label.reset_button.toolTip() == "100% (0)"
+            assert tab.image.zoom_label.toolTip() == f"{window.t['edit_zoom']} (+ / - / {QKeySequence('Ctrl+Alt+0').toString(QKeySequence.SequenceFormat.NativeText)})"
+            assert tab.image.zoom_label.reset_button.toolTip() == f"100% ({QKeySequence('Ctrl+Alt+0').toString(QKeySequence.SequenceFormat.NativeText)})"
         assert page.image.rotate_b.toolTip() == f"{window.t['rotate']} ({QKeySequence('Alt+R').toString(QKeySequence.SequenceFormat.NativeText)})"
 
 
@@ -109,9 +109,9 @@ def test_alt_image_shortcuts_target_active_view(browser, compare):
         target, other = first.image, second.image
     second.thumbs.scroll.setFocus()
     target.slider.setValue(1500)
-    QTest.keyClick(second.thumbs.scroll, Qt.Key.Key_F, Qt.KeyboardModifier.AltModifier)
+    QTest.keyClick(second.thumbs.scroll, Qt.Key.Key_0, Qt.KeyboardModifier.ControlModifier)
     assert target.fit_to_pane and target.fit_b.isChecked()
-    QTest.keyClick(second.thumbs.scroll, Qt.Key.Key_F, Qt.KeyboardModifier.AltModifier)
+    QTest.keyClick(second.thumbs.scroll, Qt.Key.Key_0, Qt.KeyboardModifier.ControlModifier)
     assert not target.fit_to_pane and not target.fit_b.isChecked()
     QTest.keyClick(second.thumbs.scroll, Qt.Key.Key_R, Qt.KeyboardModifier.AltModifier)
     QTest.keyClick(second.thumbs.scroll, Qt.Key.Key_V, Qt.KeyboardModifier.AltModifier)

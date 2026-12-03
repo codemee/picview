@@ -188,3 +188,42 @@ def test_background_keyboard_default_tab_space_and_cancel_in_narrow_window(brows
     QTest.keyClick(QApplication.focusWidget(), Qt.Key.Key_Space)
     assert not menu.isVisible() and pane.background_mode == "dark_teal"
     assert not pane.is_modified
+
+
+@pytest.mark.parametrize("virtual", [False, True])
+@pytest.mark.parametrize("compare", [False, True])
+def test_image_inset_is_preserved_at_fit_native_and_enlarged_zoom(browser, monkeypatch, virtual, compare):
+    from picview import qt_app
+    if virtual:
+        monkeypatch.setattr(qt_app, "VIRTUAL_IMAGE_PIXELS", 1)
+    window, folders = browser
+    path = folders[0] / "large.png"
+    Image.new("RGB", (1200, 1800), "red").save(path)
+    first = window.open_folder(folders[0], path)
+    pane = first.image
+    if compare:
+        window.open_folder(folders[1])
+        window.set_compare(True)
+        window.check_compare_page(first, True)
+        window.focus_compare_page(first)
+    window.resize(900, 600)
+    pane.set_background("blue")
+    pane.fit_b.setChecked(True)
+    QTest.qWait(100)
+    scroll = pane.scroll
+    viewport = scroll.viewport()
+    assert viewport.mapTo(scroll, QPoint(0, 0)) == QPoint(4, 4)
+    fit_top = pane.label.mapTo(scroll, QPoint(0, 0)).y()
+    assert fit_top == 4
+    for zoom in (1000, 2000):
+        pane.choose_zoom(zoom)
+        QTest.qWait(50)
+        assert pane.display_scale == zoom / 1000
+        assert viewport.mapTo(scroll, QPoint(0, 0)) == QPoint(4, 4)
+        scroll.verticalScrollBar().setValue(0)
+        assert pane.label.mapTo(scroll, QPoint(0, 0)).y() == fit_top
+        for value in (0, scroll.verticalScrollBar().maximum()):
+            scroll.verticalScrollBar().setValue(value)
+            QTest.qWait(30)
+            assert scroll.grab().toImage().pixelColor(10, 2) == QColor(pane.background_color())
+    assert pane.image_size() == (1200, 1800)

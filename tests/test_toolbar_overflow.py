@@ -121,9 +121,14 @@ def test_thumbnail_has_one_ellipsis_and_live_hover_slider(browser):
     QTest.mouseMove(window.image.scroll.viewport(), QPoint(10, 10))
     QTest.mouseMove(thumbs.scroll.viewport(), QPoint(20, 20))
     QTest.mouseMove(window.image.scroll.viewport(), QPoint(30, 30))
-    wait_until(lambda: not thumbs.size_panel.isVisible())
+    wait_until(lambda: not thumbs.size_panel.popup.isVisible())
     QTest.mouseMove(thumbs.scroll.viewport(), QPoint(10, 10))
-    wait_until(thumbs.size_panel.isVisible)
+    assert not thumbs.size_panel.popup.isVisible()
+    assert thumbs.size_label.isVisible()
+    QTest.mouseMove(thumbs.size_label, thumbs.size_label.rect().center())
+    wait_until(thumbs.size_panel.popup.isVisible)
+    QTest.mouseMove(thumbs.slider, thumbs.slider.rect().center())
+    assert thumbs.size_panel.popup.isVisible()
     slider = thumbs.slider
     value_button = thumbs.size_label
     assert slider.isVisible() and value_button.isVisible()
@@ -144,10 +149,10 @@ def test_thumbnail_has_one_ellipsis_and_live_hover_slider(browser):
     value_button.reset_button.click()
     assert thumbs.size == 140 and slider.value() == 140
     QTest.mouseMove(window.image.scroll.viewport(), QPoint(10, 10))
-    wait_until(lambda: not thumbs.size_panel.isVisible())
+    wait_until(lambda: not thumbs.size_panel.popup.isVisible())
 
 
-def test_zoom_panel_stays_in_viewport_and_out_of_toolbar_overflow(browser):
+def test_zoom_value_stays_in_status_bar_and_out_of_toolbar_overflow(browser):
     window, folders = browser
     window.open_folder(folders[0])
     for width in (1100, 800, 650, 420, 260):
@@ -157,103 +162,103 @@ def test_zoom_panel_stays_in_viewport_and_out_of_toolbar_overflow(browser):
         thumbs = window.thumbs
         assert thumbs.slider not in thumbs.toolbar_overflow.widgets
         assert thumbs.size_label not in thumbs.toolbar_overflow.widgets
-        assert thumbs.scroll.viewport().rect().contains(thumbs.size_panel.geometry())
+        assert thumbs.header_widget.rect().contains(thumbs.size_panel.geometry())
+        assert thumbs.header_layout.itemAt(thumbs.header_layout.count() - 1).widget() is thumbs.size_panel
         assert pane.slider not in pane.toolbar_overflow.widgets
         assert pane.zoom_label not in pane.toolbar_overflow.widgets
-        assert pane.scroll.viewport().rect().contains(pane.zoom_panel.geometry())
+        assert pane.zoom_panel.parentWidget() is window.notification_bar
+        assert window.notification_bar.rect().contains(pane.zoom_panel.geometry())
+        assert pane.zoom_label.isVisible()
+        assert pane.zoom_panel.layout().itemAt(pane.zoom_panel.layout().count() - 1).widget() is pane.zoom_label
 
 
 @pytest.mark.parametrize("orientation", [Qt.Orientation.Vertical, Qt.Orientation.Horizontal])
-def test_scale_panel_keeps_slider_padding_with_wide_value_button(browser, orientation):
-    window, folders = browser
-    page = window.open_folder(folders[0])
-    window.set_orientation(orientation)
-    page.image.choose_zoom(500)
-    for width in (1100, 420, 260):
-        window.resize(width, 400)
-        QTest.qWait(40)
-        for panel in (page.image.zoom_panel, page.thumbs.size_panel):
-            panel.value_button.setMinimumWidth(96)
-            panel.reposition()
-            margins = panel.layout().contentsMargins()
-            if panel.parentWidget().width() - 16 < 96 + margins.left() + margins.right() + panel.layout().spacing():
-                assert panel.isHidden()
-                continue
-            assert panel.value_button.geometry().left() >= margins.left()
-            assert panel.slider.geometry().left() >= panel.value_button.geometry().right() + panel.layout().spacing()
-            assert panel.slider.geometry().right() <= panel.width() - margins.right() - 1
-            assert panel.parentWidget().rect().contains(panel.geometry())
-
-
-def test_zoom_panel_reflows_when_value_text_changes(browser):
+def test_status_zoom_expands_only_over_value_and_stays_usable(browser, orientation):
     window, folders = browser
     pane = window.open_folder(folders[0]).image
-    panel = pane.zoom_panel
-    panel.show()
+    window.set_orientation(orientation)
+    for width in (1100, 420, 260):
+        window.resize(width, 500)
+        QTest.qWait(50)
+        QTest.mouseMove(pane.scroll.viewport(), QPoint(10, 10))
+        wait_until(lambda: not pane.slider.isVisible())
+        assert pane.zoom_label.isVisible()
+        assert pane.fit_b.isVisible() and pane.full.isVisible()
+        QTest.mouseMove(pane.fit_b, pane.fit_b.rect().center())
+        QTest.qWait(150)
+        assert not pane.zoom_panel.popup.isVisible()
+        QTest.mouseMove(pane.zoom_label, pane.zoom_label.rect().center())
+        wait_until(pane.slider.isVisible)
+        QTest.mouseMove(pane.slider, pane.slider.rect().center())
+        QTest.qWait(30)
+        assert pane.slider.isVisible()
+        assert window.notification_bar.rect().contains(pane.zoom_panel.geometry())
+        popup = pane.zoom_panel.popup
+        assert popup.isVisible() and popup.parentWidget().rect().contains(popup.geometry())
+        assert popup.geometry().bottom() < window.notification_bar.y()
+        pane.slider.setValue(1750)
+        assert pane.zoom_label.text() == "175%"
+        assert pane.zoom == 1.75
+        assert pane.zoom_panel.popup_value.text() == "175%"
+        pane.zoom_panel.popup_value.click()
+        wait_until(pane.zoom_panel.popup_value.editor_menu.isVisible)
+        pane.zoom_panel.popup_value.reset_button.click()
+        assert pane.zoom == 1.0
+        assert pane.zoom_label.text() == "100%"
+        QTest.mouseMove(window.thumbs.scroll.viewport(), QPoint(10, 10))
+        wait_until(lambda: not pane.slider.isVisible())
+        assert pane.zoom_label.isVisible()
+
+
+def test_status_zoom_reflows_when_value_text_changes(browser):
+    window, folders = browser
+    pane = window.open_folder(folders[0]).image
     for value in (10, 500, 10000, 1000):
         pane.zoom_label.set_value(value)
         QTest.qWait(20)
-        margins = panel.layout().contentsMargins()
-        assert pane.slider.geometry().right() <= panel.width() - margins.right() - 1
         assert pane.zoom_label.width() >= pane.zoom_label.minimumWidth()
+        assert window.notification_bar.rect().contains(pane.zoom_panel.geometry())
 
 
-def test_comparison_uses_one_shared_zoom_panel_and_restores_single_pane_controls(browser):
+def test_comparison_status_zoom_tracks_selected_image_and_sync(browser):
     window, folders = browser
     first = window.open_folder(folders[0])
     second = window.open_folder(folders[1])
     window.set_compare(True)
     window.check_compare_page(first, True)
     window.resize(1100, 780)
-    QTest.qWait(100)
     window.focus_compare_page(first)
-    area = window.comparison_area
-    QTest.mouseMove(first.image.scroll.viewport(), QPoint(15, 15))
-    wait_until(lambda: area.zoom_panel is first.image.zoom_panel and area.zoom_panel.isVisible())
-    assert area.zoom_panel.parentWidget() is area
-    assert area.rect().contains(area.zoom_panel.geometry())
-    assert area.zoom_panel.geometry().right() == area.width() - 9
-    assert area.zoom_panel.geometry().bottom() == area.height() - 9
+    wait_until(lambda: window.status_zoom_panel is first.image.zoom_panel)
+    assert first.image.zoom_panel.parentWidget() is window.notification_bar
     assert not second.image.zoom_panel.isVisible()
-    QTest.mouseMove(first.image.slider, first.image.slider.rect().center())
-    assert first.image.zoom_panel.isVisible()
     first.image.slider.setValue(1750)
     assert first.image.zoom == 1.75
     assert second.image.zoom != 1.75
     window.focus_compare_page(second)
-    QTest.mouseMove(second.image.scroll.viewport(), QPoint(15, 15))
-    wait_until(lambda: area.zoom_panel is second.image.zoom_panel and area.zoom_panel.isVisible())
-    assert area.zoom_panel.parentWidget() is area
+    wait_until(lambda: window.status_zoom_panel is second.image.zoom_panel)
     assert not first.image.zoom_panel.isVisible()
+    assert second.image.zoom_label.isVisible()
     window.set_sync(True)
-    area.zoom_panel.slider.setValue(1500)
+    second.image.slider.setValue(1500)
     assert first.image.zoom == second.image.zoom == 1.5
-    QTest.mouseMove(window.thumbs.scroll.viewport(), QPoint(15, 15))
-    wait_until(lambda: not area.zoom_panel.isVisible())
     window.set_compare(False)
-    assert area.zoom_panel is None
-    for page in (first, second):
-        assert page.image.zoom_panel.parentWidget() is page.image.scroll.viewport()
-        assert page.image.zoom_panel.available
+    assert window.status_zoom_panel is window.image.zoom_panel
+    assert window.image.zoom_label.isVisible()
 
 
-def test_leaving_comparison_restores_hover_panel_without_moving_mouse(browser):
+def test_switching_tabs_moves_status_zoom_to_active_image(browser):
     window, folders = browser
     first = window.open_folder(folders[0])
+    first.image.choose_zoom(1500)
     second = window.open_folder(folders[1])
-    window.set_compare(True)
-    window.check_compare_page(first, True)
-    window.focus_compare_page(second)
-    window.resize(1100, 780)
-    QTest.qWait(100)
-    QTest.mouseMove(second.image.scroll.viewport(), QPoint(20, 20))
-    wait_until(lambda: window.comparison_area.zoom_panel.isVisible())
-    window.set_compare(False)
-    pane = window.image
-    wait_until(pane.zoom_panel.isVisible)
-    QTest.mouseMove(window.thumbs.scroll.viewport(), QPoint(20, 20))
-    wait_until(lambda: not pane.zoom_panel.isVisible())
-    assert window.thumbs.size_panel.isVisible()
+    second.image.choose_zoom(2000)
+    for page in (first, second, first):
+        window.tabs.setCurrentWidget(page)
+        wait_until(lambda: window.status_zoom_panel is page.image.zoom_panel)
+        assert page.image.zoom_label.isVisible()
+        assert page.image.zoom_label.text() == ("150%" if page is first else "200%")
+        other = second if page is first else first
+        assert not other.image.zoom_panel.isVisible()
 
 
 def test_compared_pane_actions_still_target_own_image(browser):
@@ -270,7 +275,7 @@ def test_compared_pane_actions_still_target_own_image(browser):
     controller = first.image.toolbar_overflow
     trigger_control(controller, first.image.rotate_b)
     assert first.image.rotation == 90 and second.image.rotation == 0
-    trigger_control(controller, first.image.full)
+    first.image.full.click()
     assert window.compare_full_window is not None
     first.image.open_full()
     window.focus_compare_page(second)
@@ -284,20 +289,51 @@ def test_compared_pane_actions_still_target_own_image(browser):
     assert not window.image.toolbar_overflow.overflowed
 
 
-def test_overflow_preserves_fit_check_state_in_smallest_pane(browser):
+def test_status_fit_preserves_check_state_in_smallest_window(browser):
     window, folders = browser
-    page = window.open_folder(folders[0])
-    window.set_orientation(Qt.Orientation.Horizontal)
+    pane = window.open_folder(folders[0]).image
     window.resize(260, 220)
     QTest.qWait(100)
-    page.split.setSizes([200, 54])
-    QTest.qWait(100)
-    controller = page.image.toolbar_overflow
-    assert page.image.fit_b in controller.overflowed
-    assert controller.more_button.geometry().right() < controller.host.width()
-    action = action_for(controller, page.image.fit_b)
-    assert action.isCheckable() and action.isChecked() == page.image.fit_to_pane
-    before = page.image.fit_to_pane
-    action.click()
-    assert page.image.fit_to_pane != before
-    assert action_for(controller, page.image.fit_b).isChecked() == page.image.fit_to_pane
+    assert pane.fit_b not in pane.toolbar_overflow.widgets
+    QTest.mouseMove(pane.scroll.viewport(), QPoint(10, 10))
+    assert pane.fit_b.isVisible() and pane.full.isVisible()
+    assert pane.full not in pane.toolbar_overflow.widgets
+    assert not pane.zoom_panel.popup.isVisible()
+    assert pane.fit_b.parentWidget() is pane.zoom_panel
+    before = pane.fit_to_pane
+    pane.fit_b.click()
+    assert pane.fit_to_pane != before
+    assert pane.fit_b.isChecked() == pane.fit_to_pane
+    assert window.notification_bar.rect().contains(pane.zoom_panel.geometry())
+
+
+@pytest.mark.parametrize("orientation", [Qt.Orientation.Vertical, Qt.Orientation.Horizontal])
+def test_thumbnail_size_anchor_and_popup_follow_tabs_and_window_size(browser, orientation):
+    window, folders = browser
+    first, second = (window.open_folder(folder) for folder in folders)
+    window.set_orientation(orientation)
+    first.thumbs.slider.setValue(180)
+    second.thumbs.slider.setValue(220)
+    for width in (1100, 420, 260):
+        window.resize(width, 600)
+        for page in (first, second):
+            window.tabs.setCurrentWidget(page)
+            QTest.qWait(60)
+            thumbs = page.thumbs
+            assert thumbs.size_label.isVisible()
+            assert thumbs.size_label.text() == ("180px" if page is first else "220px")
+            assert thumbs.header_widget.rect().contains(thumbs.size_panel.geometry())
+            assert thumbs.tab_slot.geometry().right() < thumbs.size_panel.x()
+            QTest.mouseMove(thumbs.size_label, thumbs.size_label.rect().center())
+            wait_until(thumbs.size_panel.popup.isVisible)
+            popup = thumbs.size_panel.popup
+            assert thumbs.rect().contains(popup.geometry())
+            assert popup.y() >= thumbs.header_widget.geometry().bottom()
+            assert thumbs.size_panel.popup_value.text() == thumbs.size_label.text()
+            thumbs.size_panel.popup_value.click()
+            wait_until(thumbs.size_panel.popup_value.editor_menu.isVisible)
+            thumbs.size_panel.popup_value.reset_button.click()
+            assert thumbs.size == 140
+            thumbs.slider.setValue(180 if page is first else 220)
+            QTest.mouseMove(window.image.scroll.viewport(), QPoint(10, 10))
+            wait_until(lambda: not popup.isVisible())

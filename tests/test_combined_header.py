@@ -221,7 +221,9 @@ def test_switching_reordering_and_resizing_keep_current_tab_visible(browser):
             assert not window.direction_button.isHidden() or window.direction_button in window.toolbar_overflow.overflowed
         if width == 260:
             assert window.settings_button.isVisible() or window.toolbar_overflow.more_button.isVisible()
-            assert window.tabs.strip.width() >= 180
+            assert window.tabs.strip.width() >= 100
+            assert window.thumbs.size_label.isVisible()
+            assert window.thumbs.tab_slot.geometry().right() < window.thumbs.size_panel.x()
     page = window.current_tab()
     window.tabs.bar.moveTab(window.tabs.currentIndex(), 0)
     assert window.current_tab() is page

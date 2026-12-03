@@ -105,14 +105,17 @@ def test_original_size_navigation_and_file_copy(tmp_path, monkeypatch):
     assert window.image.mh.icon().availableSizes()[0].width() == 48
     widgets = [toolbar.itemAt(i).widget() for i in range(toolbar.count()) if toolbar.itemAt(i).widget() and not toolbar.itemAt(i).widget().isHidden()]
     assert widgets[:3] == [window.image.drag_handle, window.image.save_button, window.image.save_as_button]
+    assert widgets[-1] is window.image.background_button
     assert widgets[3].width() == 1
     assert widgets[4:10] == [window.image.rotate_b, window.image.mh, window.image.mv,
                             window.image.crop_button, window.image.splice_button, window.image.mosaic_button]
     assert window.image.sync_button.isHidden()
     assert window.image.filename_label.isHidden()
-    assert widgets[-3:] == [window.image.background_button, window.image.fit_b, window.image.full]
+    assert window.image.full.parentWidget() is window.image.zoom_panel
+    assert window.image.fit_b.isVisible() and window.image.full.isVisible()
+    assert window.image.fit_b.parentWidget() is window.image.zoom_panel
     assert window.image.zoom_label.parentWidget() is window.image.zoom_panel
-    assert window.image.slider.parentWidget() is window.image.zoom_panel
+    assert window.image.slider.parentWidget() is window.image.zoom_panel.popup
     assert window.image.slider.width() == window.thumbs.slider.width()
     for slider in (window.image.slider, window.thumbs.slider):
         assert abs(slider.reference_x() - slider.width() / 2) <= 2
@@ -122,7 +125,7 @@ def test_original_size_navigation_and_file_copy(tmp_path, monkeypatch):
     assert thumbnail_widgets[:2] == [window.thumbs.drag_handle, window.thumbs.tab_slot]
     assert window.settings_button not in thumbnail_widgets
     assert window.thumbs.size_label.parentWidget() is window.thumbs.size_panel
-    assert window.thumbs.slider.parentWidget() is window.thumbs.size_panel
+    assert window.thumbs.slider.parentWidget() is window.thumbs.size_panel.popup
     assert window.thumbs.size_label.text() == "140px"
     window.thumbs.size_label.click()
     window.thumbs.size_label.spin.selectAll()
@@ -220,14 +223,14 @@ def test_original_size_navigation_and_file_copy(tmp_path, monkeypatch):
     window.image.scroll.setFocus()
     app.processEvents()
     assert window.input_pane == "image"
-    QTest.keyClick(window, Qt.Key.Key_0)
+    QTest.keyClick(window, Qt.Key.Key_0, Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier)
     assert not window.image.fit_b.isChecked()
     assert window.image.slider.value() == 1000
     assert window.image.label.pixmap().size().width() == 1200
     QTest.keyClick(window, Qt.Key.Key_Minus)
     assert window.image.zoom_label.text() == "90%"
     assert window.image.label.pixmap().size().width() == 1080
-    QTest.keyClick(window, Qt.Key.Key_0)
+    QTest.keyClick(window, Qt.Key.Key_0, Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.AltModifier)
     assert window.image.label.pixmap().size().width() == 1200
     window.image.zoom_label.click()
     assert window.image.zoom_label.editor_menu.isVisible()

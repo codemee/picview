@@ -18,6 +18,7 @@ def test_status_tracks_image_dimensions_and_notifications(browser):
     assert str(image) in window.image_status.toolTip()
     assert window.notification_bar.isVisible()
     window.notification_bar.showMessage("notice")
+    assert page.image.zoom_label.isVisible()
     window.notification_bar.clearMessage()
     assert window.image_status.isVisible()
     page.thumbs.select(page.files[-1])
@@ -52,6 +53,7 @@ def test_status_updates_on_reload_and_clears_for_empty_folder(browser):
     empty.mkdir()
     window.open_folder(empty)
     assert window.image_status.details == ""
+    assert not window.status_zoom_panel.isVisible()
 
 
 def test_status_background_and_text_stay_inside_pane_margins(browser):

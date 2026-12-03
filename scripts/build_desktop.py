@@ -76,8 +76,11 @@ def main():
             Path(sys.executable).parent, Path(sys.base_prefix),
             windows / "System32", windows,
         ]))
-    with Image.open(ROOT / "src" / "picview" / "assets" / "picview-icon.png") as icon:
-        icon.save(build / ("picview.icns" if macos else "picview.ico"))
+    if macos:
+        with Image.open(ROOT / "src" / "picview" / "assets" / "picview-icon.png") as icon:
+            icon.save(build / "picview.icns")
+    else:
+        shutil.copyfile(ROOT / "src" / "picview" / "assets" / "picview-icon.ico", build / "picview.ico")
 
     if not macos:
         numeric_version = tuple(int(part) for part in version.split(".")) + (0,)

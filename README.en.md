@@ -20,7 +20,7 @@ An image folder viewer built with Qt, focused on **fast loading** and **image co
 
 ### Desktop downloads
 
-- Windows uses a stable PicView taskbar identity and a multi-size icon. If an existing pinned shortcut still shows an old icon after updating, unpin it and pin the new PicView window again.
+- Windows uses a stable PicView taskbar identity and a multi-size icon. The artwork has less transparent padding and is about 14% larger to better match other taskbar icons. If an existing pinned shortcut still shows an old icon after updating, unpin it and pin the new PicView window again.
 
 - Download desktop builds from [GitHub Releases](https://github.com/codemee/picview/releases) when attached to a release. Python and uv are not required.
 - **Windows x64**: extract `PicView-<version>-windows-x64.zip`, keep the entire **PicView** folder, and run `PicView.exe` inside it. Close the app before replacing the whole folder for an update. If you move the folder, re-enable File Explorer context-menu integration.
@@ -97,7 +97,7 @@ When launched through Python/uv on macOS, the Dock uses the PicView icon, but th
 - On Windows and macOS, the top toolbar also serves as the title bar. Press and drag empty space to move the window or double-click it to maximize or restore. A single click in empty space does not start a window move, keeping tool-button hover and clicks working normally. Minimize, maximize/restore, and close buttons stay on the right, with edge resizing and Windows 11 Snap Layout support. On macOS the native traffic-light buttons stay and the toolbar extends into the title bar, adjusting for full screen; Linux retains its native title bar.
 - The Windows application icon sits outside the toolbar on its left at 24×24, with 9 of layout spacing above and below. The toolbar is vertically centered beside it in a 42-high top row (all dimensions are logical pixels). Caption hover backgrounds fill the row height: red with a white cross for Close, and the same gray for Minimize and Maximize/Restore. The main window's “…” settings panel shows the current version at the bottom. See the [Title bar implementation notes (Chinese)](https://github.com/codemee/picview/blob/main/docs/windows-titlebar.md).
 
-- Each toolbar has one shared “…” overflow button, including thumbnail date display, integration, language, and theme settings. Zoom and thumbnail size controls sit in translucent panels at the bottom-right of their panes, appearing on hover and hiding when the pointer leaves. Click the value button to reveal numeric input and reset.
+- Each toolbar has one shared “…” overflow button, including thumbnail date display, integration, language, and theme settings. Fit and full screen remain visible in the status bar, followed by the zoom percentage at the far right. Hovering over the percentage shows a separate zoom toolbar above the status bar. The current thumbnail size remains visible at the far right of the tab row. Hovering over it opens a separate size toolbar below the row; moving away hides it. Click the value button to reveal numeric input and reset.
 
 - Resize the window down to **260 × 220 px**.
 - Open folder, folder navigation, sorting, and settings use a separate full-width toolbar at the top of the main window.
@@ -107,7 +107,7 @@ When launched through Python/uv on macOS, the Dock uses the PicView icon, but th
 - Drag the dotted handle to the left of the thumbnail tabs or the image toolbar to a top, bottom, left, or right window edge to arrange the panes and choose their order. Drag the divider to resize them. The pane layout is shared across tabs and stays fixed when switching tabs.
 - Folder tabs remain inside the thumbnail pane, with a drag handle on the left for arranging the panes. The main window toolbar follows the active folder and is independent of the thumbnail pane width.
 - When tabs overflow, scroll arrows appear at opposite ends of the tab bar. Both scroll arrows and the tab-list dropdown use thin chevrons.
-- Save and Save As form a separate group immediately after the left drag handle. Background color, Fit, and full screen sit on the right, in that order. The shared comparison toolbar uses the same order, with end-comparison and sync controls in a separate group visible only in comparison mode.
+- Save and Save As form a separate group immediately after the left drag handle. Background color is the last image tool button. Fit and full screen remain visible in the status bar. The shared comparison toolbar uses the same order, with end-comparison and sync controls in a separate group visible only in comparison mode.
 - The single-image toolbar omits the filename; the filename and unsaved marker appear in the bottom status bar. The comparison toolbar keeps its “Comparison mode” label.
 - Hover over buttons or zoom controls to see their assigned keyboard shortcuts. The overflow menu also shows the corresponding keys.
 - Thumbnail cards use distinct backgrounds and thin borders in both light and dark themes, keeping their boundaries visible while scrolling.
@@ -121,8 +121,8 @@ When launched through Python/uv on macOS, the Dock uses the PicView icon, but th
 - Windows UNC paths and mapped network drives load file lists, images, and thumbnails in the background. A shared memory cache (up to 64 MiB) reuses downloaded file data. Changes are checked in the background every 5 seconds; temporary connection failures retain the current contents.
 - Large-image rendering improvements are shared across platforms. The network-drive optimizations above currently activate only on Windows; SMB shares mounted under `/Volumes/...` on macOS still use the standard loading path.
 - Resizing panes rearranges existing thumbnails without decoding every image again.
-- Image and thumbnail panes have their own size panels. Comparison mode uses one shared zoom panel at the bottom-right of the whole comparison area, targeting the selected image. Leaving comparison restores the image panel immediately if the pointer remains over its pane.
-- The settings panel and window title show the current version, for example **PicView v0.1.39**. On Windows, the window title remains available in the taskbar and Alt+Tab.
+- The status bar shows the current image zoom percentage. Hover over the percentage to show a separate zoom toolbar above the status bar; moving away hides it. In comparison mode, the status controls follow the selected image. The thumbnail pane keeps its own size panel.
+- The settings panel and window title show the current version, for example **PicView v0.1.40**. On Windows, the window title remains available in the taskbar and Alt+Tab.
 
 ### Browse subfolders
 
@@ -257,9 +257,9 @@ macOS provides two separate ways to open items. Both require the packaged `PicVi
 - Switch to each tab and select its image from the thumbnails.
 - Comparison panes share one toolbar above the images.
 - When an image is large enough to scroll, hold the left mouse button and drag to pan. Comparison panes can still be reordered by dragging their titles.
-- The thumbnail or image pane outline marks input focus. Use <kbd>+</kbd>/<kbd>-</kbd>, optionally with <kbd>Ctrl</kbd>, to zoom the focused pane; <kbd>0</kbd> or <kbd>Ctrl</kbd>+<kbd>0</kbd> restores the default thumbnail size or actual image size. Use <kbd>Command</kbd> on macOS. Hold <kbd>Ctrl</kbd> (or <kbd>Command</kbd> on macOS) while scrolling the mouse wheel to zoom.
+- The thumbnail or image pane outline marks input focus. Use <kbd>+</kbd>/<kbd>-</kbd>, optionally with <kbd>Ctrl</kbd>, to zoom the focused pane; <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>0</kbd> restores the default thumbnail size or actual image size. Use <kbd>Command</kbd> for zoom in/out on macOS. Hold <kbd>Ctrl</kbd> (or <kbd>Command</kbd> on macOS) while scrolling the mouse wheel to zoom.
 - Full screen supports the same panning and zoom shortcuts, with flat scrollbars matching the main window. Full-screen comparison zoom targets the selected image.
-- The thumbnail pane receives input focus on startup. Input focus outlines are 2px wide, using pale blue (`#ADD6FF`) in light mode and muted purple (`#806994`) in the dark EVA theme. In full screen, <kbd>Alt</kbd>+<kbd>F</kbd> toggles fit for the selected image.
+- The thumbnail pane receives input focus on startup. Input focus outlines are 2px wide, using pale blue (`#ADD6FF`) in light mode and muted purple (`#806994`) in the dark EVA theme. In full screen, <kbd>Ctrl</kbd>+<kbd>0</kbd> toggles fit for the selected image.
 - The shared toolbar shows “Comparison mode” with a tinted background, while individual panes show their filenames. The comparison area's outer outline uses the theme's soft focus color to mark input focus and is mutually exclusive with the thumbnail pane's focus outline. Individual image outlines identify the active comparison image.
 - Switching comparison images preserves fit behavior and presents the completed layout together, avoiding flashes from toolbar moves or briefly appearing scrollbars.
 - The shared image toolbar has an End comparison button that closes comparison mode at once.
@@ -276,12 +276,13 @@ macOS provides two separate ways to open items. Both require the packaged `PicVi
 
 - Images that fit the pane open at their original size, **100%**.
 - Larger images are scaled to fit the pane automatically.
+- The image area keeps a fixed 4px background inset in Fit, 100%, and enlarged views, including while scrolling, so the image stays visually separate from the toolbar.
 - Click <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/picview/main/docs/icons/fit-dark.png"><img src="https://raw.githubusercontent.com/codemee/picview/main/docs/icons/fit-light.png" width="34" height="34" alt="Fit to pane" title="Fit to pane"></picture> to toggle between fitted and original size.
 - Drag the zoom slider or press <kbd>+</kbd> / <kbd>-</kbd> to adjust the view.
-- Press <kbd>0</kbd> to return to **100%**.
+- Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>0</kbd> to return to **100%**.
 - Full screen initially scales oversized images down to fit; smaller images stay centered at their original size, with space around the screen edges. The floating toolbar provides rotation, mirroring, background color, fit, and zoom controls. Drag its left grip to move it out of the way; enlarged images can be scrolled.
 - Leaving full screen preserves the pane's zoom, rotation, and mirroring settings.
-- Click the value to the left of a slider to enter an exact zoom percentage or thumbnail size.
+- Click the zoom percentage or thumbnail size to enter an exact zoom percentage or thumbnail size.
 - In the value popup, press <kbd>Enter</kbd> to apply.
 - Press <kbd>Esc</kbd> or click outside to cancel.
 - Click reset to restore **100%** zoom or **140 px** thumbnails.
@@ -306,7 +307,8 @@ macOS provides two separate ways to open items. Both require the packaged `PicVi
 | Next image | <kbd>Right</kbd>, <kbd>Page Down</kbd>, or <kbd>Space</kbd> |
 | Thumbnail in previous / next row | <kbd>Up</kbd> / <kbd>Down</kbd> |
 | First / last image | <kbd>Home</kbd> / <kbd>End</kbd> |
-| Toggle fit to pane | <kbd>Alt</kbd>+<kbd>F</kbd> |
+| Toggle fit to pane | <kbd>Ctrl</kbd>+<kbd>0</kbd> |
+| Restore 100% / default thumbnail size | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>0</kbd> |
 | Toggle crop tool | <kbd>Alt</kbd>+<kbd>C</kbd> |
 | Toggle cut and join tool | <kbd>Alt</kbd>+<kbd>J</kbd> |
 | Rotate clockwise | <kbd>Alt</kbd>+<kbd>R</kbd> |

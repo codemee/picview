@@ -766,6 +766,7 @@ class ReferenceSlider(QSlider):
 class ScaleValueButton(QToolButton):
     """The slider value opens a compact editor with a reference reset button."""
     valueChosen = Signal(int)
+    valueChanged = Signal(int)
 
     def __init__(self, value: int, minimum: int, maximum: int, reference: int,
                  divisor: int, suffix: str, tip: str, parent=None):
@@ -811,6 +812,7 @@ class ScaleValueButton(QToolButton):
     def set_value(self, value: int) -> None:
         self.current_value = value
         self.setText(self._format(value))
+        self.valueChanged.emit(value)
         if not self.editor_menu.isVisible():
             self.spin.setValue(value / self.divisor)
 
@@ -829,90 +831,92 @@ class ScaleValueButton(QToolButton):
         self.choose(round(self.spin.value() * self.divisor))
 
 
-class HoverScalePanel(QWidget):
-    """Hover controls anchored to a viewport, independent of scrolling."""
-    def __init__(self, pane, value_button, slider):
-        super().__init__(pane.scroll.viewport())
+class AnchoredScalePanel(QWidget):
+    """A permanent value anchor with an independent hover toolbar."""
+    def __init__(self, pane, value_button, slider, *, thumbnail=False):
+        super().__init__(pane)
         self.pane = pane
-        self.hover_host = pane
-        self.available = True
-        self._fits_viewport = True
+        self.thumbnail = thumbnail
         self.value_button = value_button
         self.slider = slider
-        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         row = QHBoxLayout(self)
-        row.setContentsMargins(8, 4, 8, 4)
-        row.setSpacing(6)
+        row.setContentsMargins(0, 0, 2, 0)
+        row.setSpacing(4)
+        value_button.setFixedHeight(30 if thumbnail else 22)
+        for button in (() if thumbnail else (pane.fit_b, pane.full)):
+            button.setProperty("compact_toolbar", True)
+            button.setFixedSize(22, 22)
+            button.refresh_icon()
+            row.addWidget(button)
         row.addWidget(value_button)
-        row.addWidget(slider)
-        self.installEventFilter(self)
-        value_button.installEventFilter(self)
-        pane.installEventFilter(self)
-        pane.scroll.viewport().installEventFilter(self)
-        value_button.editor_menu.aboutToHide.connect(
-            lambda: QTimer.singleShot(0, self, self.update_visibility))
-        self.hide()
+        self.setFixedHeight(30 if thumbnail else 22)
+        self.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
 
-    def set_context(self, host, anchor):
-        self.hover_host.removeEventFilter(self)
-        self.parentWidget().removeEventFilter(self)
+        self.popup = QFrame(pane)
+        self.popup.setObjectName("statusZoomToolbar")
+        popup_row = QHBoxLayout(self.popup)
+        popup_row.setContentsMargins(8, 4, 8, 4)
+        popup_row.setSpacing(6)
+        self.popup_value = ScaleValueButton(
+            value_button.current_value, round(value_button.spin.minimum() * value_button.divisor),
+            round(value_button.spin.maximum() * value_button.divisor),
+            THUMBNAIL_BASE_SIZE if thumbnail else 1000, value_button.divisor, value_button.suffix, "")
+        self.popup_value.valueChosen.connect(slider.setValue if thumbnail else pane.choose_zoom)
+        value_button.valueChanged.connect(self.popup_value.set_value)
+        popup_row.addWidget(self.popup_value)
+        popup_row.addWidget(slider)
+        self.popup.hide()
+        pane.destroyed.connect(self.popup.deleteLater)
+        for widget in (value_button, self.popup):
+            widget.installEventFilter(self)
+        for button in (value_button, self.popup_value):
+            button.editor_menu.aboutToHide.connect(
+                lambda: QTimer.singleShot(120, self, self.update_visibility))
         self.hide()
-        self.setParent(anchor)
-        self.hover_host = host
-        host.installEventFilter(self)
-        anchor.installEventFilter(self)
-        self.reposition()
-        QTimer.singleShot(0, self, self.update_visibility)
 
     def reposition(self):
-        viewport = self.parentWidget()
-        margins = self.layout().contentsMargins()
-        spacing = margins.left() + margins.right() + self.layout().spacing()
-        value_width = max(self.value_button.minimumWidth(), self.value_button.minimumSizeHint().width(),
-                          self.value_button.sizeHint().width())
-        width = min(value_width + SLIDER_WIDTH + spacing,
-                    max(0, viewport.width() - 16))
-        self._fits_viewport = width >= value_width + spacing and viewport.height() >= 54
-        if not self._fits_viewport:
-            self.hide()
-            return
-        self.slider.setFixedWidth(max(0, width - value_width - spacing))
-        self.resize(width, 38)
-        self.layout().activate()
-        self.move(max(0, viewport.width() - width - 8), max(0, viewport.height() - self.height() - 8))
-        self.raise_()
+        host = self.pane if self.thumbnail else self.parentWidget().parentWidget()
+        if self.popup.parentWidget() is not host:
+            self.popup.setParent(host)
+        width = min(self.popup_value.sizeHint().width() + SLIDER_WIDTH + 22,
+                    max(0, host.width() - 16))
+        value_width = max(self.popup_value.minimumWidth(), self.popup_value.sizeHint().width())
+        self.slider.setFixedWidth(max(1, width - value_width - 22))
+        self.popup.resize(width, 38)
+        anchor = self.value_button.mapTo(host, QPoint(self.value_button.width(), 0))
+        bar_top = self.parentWidget().mapTo(host, QPoint(0, 0)).y()
+        top = self.parentWidget().mapTo(host, QPoint(0, self.parentWidget().height())).y() + 2 if self.thumbnail else bar_top - self.popup.height() - 2
+        self.popup.move(max(0, min(host.width() - width, anchor.x() - width)),
+                        max(0, min(host.height() - self.popup.height(), top)))
+        self.popup.setStyleSheet(
+            f"#statusZoomToolbar{{background:{PALETTE['card']};border:1px solid {PALETTE['edge']};border-radius:8px;}}")
+        self.popup_value.setToolTip(self.value_button.toolTip())
+        self.popup_value.reset_button.setToolTip(self.value_button.reset_button.toolTip())
+        self.popup_value.apply_style()
+        self.popup.raise_()
 
     def update_visibility(self):
-        self.reposition()
-        self.setVisible(self.available and self._fits_viewport and self.hover_host.isVisible() and (
-            self.hover_host.underMouse() or self.value_button.editor_menu.isVisible()))
+        expanded = self.isVisible() and (
+            self.value_button.underMouse() or self.popup.underMouse()
+            or self.value_button.editor_menu.isVisible() or self.popup_value.editor_menu.isVisible())
+        if expanded:
+            self.reposition()
+        self.popup.setVisible(expanded)
+
+    def hideEvent(self, event):
+        self.popup.hide()
+        self.value_button.editor_menu.hide()
+        self.popup_value.editor_menu.hide()
+        super().hideEvent(event)
 
     def eventFilter(self, watched, event):
-        if (watched is self and event.type() == QEvent.Type.LayoutRequest
-                or watched is self.value_button and event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange)):
-            self.reposition()
-        if watched is self.parentWidget() and event.type() == QEvent.Type.Resize:
+        if event.type() == QEvent.Type.Enter and watched in (self.value_button, self.popup):
             self.update_visibility()
-        if watched is self.hover_host:
-            if event.type() == QEvent.Type.Enter:
-                self.reposition()
-                self.setVisible(self.available and self._fits_viewport)
-            elif event.type() == QEvent.Type.Leave:
-                QTimer.singleShot(0, self, self.update_visibility)
-            elif event.type() == QEvent.Type.Hide:
-                self.hide()
-            elif event.type() == QEvent.Type.Show:
-                QTimer.singleShot(0, self, self.update_visibility)
+        elif event.type() == QEvent.Type.Leave and watched in (self.value_button, self.popup):
+            QTimer.singleShot(120, self, self.update_visibility)
+        elif watched is self.parentWidget() and event.type() == QEvent.Type.Resize:
+            if self.popup.isVisible(): self.reposition()
         return super().eventFilter(watched, event)
-
-    def paintEvent(self, event):
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        color = QColor(PALETTE["card"])
-        color.setAlpha(205)
-        painter.setBrush(color)
-        painter.setPen(QPen(QColor(PALETTE["edge"]), 1))
-        painter.drawRoundedRect(QRectF(self.rect()).adjusted(.5, .5, -.5, -.5), 10, 10)
 
 
 class FullscreenToolbarGrip(QToolButton):
@@ -1100,7 +1104,7 @@ class FullscreenImageToolbar(QFrame):
         self.fit_button.blockSignals(True)
         self.fit_button.setChecked(pane.fullscreen_zoom is None)
         self.fit_button.blockSignals(False)
-        self.fit_button.setToolTip(shortcut_tooltip(pane.labels["fit"], "Alt+F"))
+        self.fit_button.setToolTip(shortcut_tooltip(pane.labels["fit"], "Ctrl+0"))
         ticks = round((pane.fullscreen_zoom if pane.fullscreen_zoom is not None else pane.fullscreen_display_scale) * 1000)
         ticks = max(1, min(4000, ticks))
         self.zoom_slider.blockSignals(True)
@@ -1380,7 +1384,10 @@ class ThumbnailPane(QFrame):
         self.setMinimumSize(54, 50)
         layout.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
         self.scroll.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
-        self.size_panel = HoverScalePanel(self, self.size_label, self.slider)
+        self.size_panel = AnchoredScalePanel(self, self.size_label, self.slider, thumbnail=True)
+        header.addWidget(self.size_panel)
+        self.size_panel.show()
+        self.header_widget.installEventFilter(self.size_panel)
         self.selection_band = QRubberBand(QRubberBand.Shape.Rectangle, self.grid_host)
         self._selection_start = None
         self._selection_base = set()
@@ -1401,6 +1408,8 @@ class ThumbnailPane(QFrame):
         self.toolbar_overflow = ToolbarOverflow(self.header_widget, header, [self.drag_handle],
             lambda: self.labels["more_tools"],
             available_width=self.toolbar_width, flex_widgets=(self.tab_slot,))
+        header.removeWidget(self.toolbar_overflow.more_button)
+        header.insertWidget(header.indexOf(self.size_panel), self.toolbar_overflow.more_button)
         for widget in (self.scroll, self.scroll.viewport(), self.grid_host,
                        self.scroll.verticalScrollBar(), self.scroll.horizontalScrollBar()):
             widget.installEventFilter(self)
@@ -1438,7 +1447,7 @@ class ThumbnailPane(QFrame):
         if self.tab_slot.layout().count():
             strip = self.tab_slot.layout().itemAt(0).widget()
             target = min(420, max(1, strip.findChild(QTabBar).count()) * 150 + 42)
-            reserved = max(0, min(target, max(190, round(width * .6)), width - 43))
+            reserved = max(0, min(target, max(190, round(width * .6)), width - 43 - self.size_panel.sizeHint().width() - self.header_layout.spacing()))
             self.tab_slot.setMinimumWidth(reserved)
         return width
 
@@ -2053,7 +2062,7 @@ class ImagePane(QFrame):
         self.filename_label.hide()
         bar.addStretch(1)
         self._toolbar_stretch_index = bar.count() - 1
-        for button in (self.background_button,self.fit_b,self.full): bar.addWidget(button)
+        bar.insertWidget(bar.indexOf(self.end_compare_button) + 1, self.background_button)
         self.zoom_label=ScaleValueButton(1000,1,4000,1000,10,"%",labels["edit_zoom"]); self.slider=ReferenceSlider(Qt.Orientation.Horizontal,1000); self.slider.setRange(1,4000); self.slider.setValue(1000); self.slider.logicalValueChanged.connect(self.set_zoom_percent); self.zoom_label.valueChosen.connect(self.choose_zoom); self.slider.setFixedSize(SLIDER_WIDTH,30)
         self.toolbar_widget = QWidget(self)
         self.toolbar_widget.setLayout(bar)
@@ -2066,7 +2075,7 @@ class ImagePane(QFrame):
         self.setMinimumSize(54, 50)
         layout.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
         self.toolbar_overflow = ToolbarOverflow(self.toolbar_widget, bar,
-            [self.end_compare_button, self.sync_button, self.background_button, self.full, self.save_as_button, self.save_button, self.mv, self.mh, self.rotate_b, self.mosaic_button, self.splice_button, self.crop_button, self.fit_b, self.filename_label, self.drag_handle],
+            [self.end_compare_button, self.sync_button, self.background_button, self.save_as_button, self.save_button, self.mv, self.mh, self.rotate_b, self.mosaic_button, self.splice_button, self.crop_button, self.filename_label, self.drag_handle],
             lambda: self.labels["more_tools"])
         layout.addWidget(self.toolbar_widget)
         self.comparison_header = QWidget(self)
@@ -2084,6 +2093,8 @@ class ImagePane(QFrame):
         self.comparison_header.hide()
         layout.addWidget(self.comparison_header)
         self.scroll=QScrollArea(); self.scroll.setWidgetResizable(False); self.scroll.setAlignment(Qt.AlignmentFlag.AlignCenter); self.scroll.setFrameShape(QFrame.Shape.NoFrame); self.scroll.viewport().setStyleSheet(f"background:{PALETTE['pane']};"); self.label=CropLabel(labels["empty"]); self.label.setAlignment(Qt.AlignmentFlag.AlignCenter); self.label.setStyleSheet(f"color:{PALETTE['muted']};background:transparent;"); self.scroll.setWidget(self.label); layout.addWidget(self.scroll)
+        # Keep the same 4px image-area inset at every zoom, even when scrolling.
+        self.scroll.setViewportMargins(4, 4, 4, 4)
         self.label.cropStarted.connect(self.begin_crop)
         self.label.cropChanged.connect(lambda crop: self.set_crop(crop, record=False))
         self.label.cropFinished.connect(self.finish_crop)
@@ -2092,7 +2103,7 @@ class ImagePane(QFrame):
         for target in (self, self.comparison_header, self.scroll, self.scroll.viewport(), self.label):
             target.setAcceptDrops(True)
         self.scroll.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
-        self.zoom_panel = HoverScalePanel(self, self.zoom_label, self.slider)
+        self.zoom_panel = AnchoredScalePanel(self, self.zoom_label, self.slider)
         self.toolbar = bar
         self.update_shortcut_tooltips()
         self.apply_background()
@@ -2113,13 +2124,13 @@ class ImagePane(QFrame):
                                       (self.save_as_button, "save_as", QKeySequence.StandardKey.SaveAs)):
             button.setToolTip(shortcut_tooltip(self.labels[key], shortcut))
             button.setAccessibleName(self.labels[key])
-        for button, label, keys in ((self.fit_b, "fit", "Alt+F"), (self.rotate_b, "rotate", "Alt+R"),
+        for button, label, keys in ((self.fit_b, "fit", "Ctrl+0"), (self.rotate_b, "rotate", "Alt+R"),
                                     (self.mv, "mv", "Alt+V"), (self.mh, "mh", "Alt+H")):
             button.setToolTip(shortcut_tooltip(self.labels[label], keys))
         self.full.setToolTip(shortcut_tooltip(self.labels["full"], "F11"))
-        self.zoom_label.setToolTip(shortcut_tooltip(self.labels["edit_zoom"], "+", "-", "0"))
-        self.slider.setToolTip(shortcut_tooltip(self.labels["zoom"], "+", "-", "0"))
-        self.zoom_label.reset_button.setToolTip(shortcut_tooltip("100%", "0"))
+        self.zoom_label.setToolTip(shortcut_tooltip(self.labels["edit_zoom"], "+", "-", "Ctrl+Alt+0"))
+        self.slider.setToolTip(shortcut_tooltip(self.labels["zoom"], "+", "-", "Ctrl+Alt+0"))
+        self.zoom_label.reset_button.setToolTip(shortcut_tooltip("100%", "Ctrl+Alt+0"))
         self.sync_button.setToolTip(self.labels["sync_tools"])
         self.comparison_close.setToolTip(self.labels["compare_close"])
         self.end_compare_button.setToolTip(self.labels["compare_exit"])
@@ -2131,6 +2142,7 @@ class ImagePane(QFrame):
         color = self.background_color()
         self.background_button.set_swatch_color(color)
         self.zoom_panel.update()
+        set_widget_background(self.scroll, color)
         self.scroll.viewport().setStyleSheet(f"background:{color};")
         if self.full_window is not None:
             self.full_window.set_background(color)
@@ -2341,8 +2353,6 @@ class ImagePane(QFrame):
         for button in (self.crop_button, self.splice_button, self.mosaic_button):
             button.setProperty("toolbar_available", cropping_available)
         self.update_crop_controls()
-        self.zoom_panel.available = not comparing or self.zoom_panel.hover_host is not self
-        if not self.zoom_panel.available: self.zoom_panel.hide()
         self.toolbar_widget.setVisible(not comparing)
         self.end_compare_button.setProperty("toolbar_available", comparing)
         self.end_compare_button.setVisible(comparing)
@@ -2861,7 +2871,7 @@ class ImagePane(QFrame):
         cropping = self.label.crop_active
         width, height = self.full_image_size() if cropping else self.image_size()
         padding = 2 * self.label.margin if cropping else 0
-        scale=min(max(1,self.scroll.viewport().width()-8-padding)/width,max(1,self.scroll.viewport().height()-8-padding)/height) if self.fit_to_pane else self.zoom
+        scale=min(max(1,self.scroll.viewport().width()-padding)/width,max(1,self.scroll.viewport().height()-padding)/height) if self.fit_to_pane else self.zoom
         self.display_scale=scale
         if self.fit_to_pane:
             ticks=max(1,round(scale*1000))
@@ -3864,8 +3874,6 @@ class ComparisonArea(QWidget):
         if image is not None:
             image.layout().insertWidget(0, image.toolbar_widget)
             image.toolbar_widget.setVisible(image.comparison_title is None)
-            image.zoom_panel.available = image.comparison_title is None
-            image.zoom_panel.set_context(image, image.scroll.viewport())
         self.zoom_panel = None
         self.toolbar_image = None
 
@@ -3883,8 +3891,6 @@ class ComparisonArea(QWidget):
             if image is not None:
                 self.header_layout.addWidget(image.toolbar_widget)
                 self.zoom_panel = image.zoom_panel
-                self.zoom_panel.available = True
-                self.zoom_panel.set_context(self, self)
         self.header.setVisible(image is not None)
         if image is not None: image.toolbar_widget.show()
         if self.zoom_panel is not None: self.zoom_panel.update_visibility()
@@ -4283,6 +4289,9 @@ class FolderTabBar(QTabBar):
 
     def minimumTabSizeHint(self, index):
         width = 108 if self.width() < 182 else 150
+        # The trailing thumbnail-size anchor reduces the space for tabs.
+        # Keep a selected tab between both scroll arrows in narrow windows.
+        width = min(width, max(40, self.width() - 32))
         # Qt shows arrows for a one-pixel overflow but treats the last tab as
         # fully visible. Absorb that pixel in the first tab instead.
         if index == 0 and self.count() * width == self.width() + 1:
@@ -4469,9 +4478,10 @@ class PicView(QMainWindow):
         self.setAcceptDrops(True)
         self.notification_bar = QStatusBar(self)
         self.notification_bar.hide()
-        self.notification_bar.setFixedHeight(max(24, self.fontMetrics().height() + 6))
+        self.notification_bar.setFixedHeight(max(28, self.fontMetrics().height() + 6))
         self.image_status = ImageStatusLabel(self.notification_bar)
         self.notification_bar.addWidget(self.image_status, 1)
+        self.status_zoom_panel = None
         self.notification_bar.setSizeGripEnabled(False)
         self.build()
         if sys.platform == "darwin": self.setup_application_menu()
@@ -5077,6 +5087,19 @@ class PicView(QMainWindow):
         page = self.navigation_page()
         pane = page.image if page is not None else None
         path = pane.path if pane is not None else None
+        panel = pane.zoom_panel if pane is not None else None
+        if self.status_zoom_panel is not panel:
+            if self.status_zoom_panel is not None:
+                self.notification_bar.removeEventFilter(self.status_zoom_panel)
+                self.notification_bar.removeWidget(self.status_zoom_panel)
+                self.status_zoom_panel.hide()
+                self.status_zoom_panel.setParent(self.status_zoom_panel.pane)
+            self.status_zoom_panel = panel
+            if panel is not None:
+                self.notification_bar.addPermanentWidget(panel)
+                self.notification_bar.installEventFilter(panel)
+        if panel is not None:
+            panel.setVisible(path is not None)
         if path is None:
             self.image_status.set_details("", "")
             return
@@ -5659,7 +5682,7 @@ class PicView(QMainWindow):
                     ("Home", lambda: self.navigation_action("select_boundary", False)), ("End", lambda: self.navigation_action("select_boundary", True)),
                     ("PgUp", lambda: self.navigation_action("select_relative", -1)), ("PgDown", lambda: self.navigation_action("select_relative", 1)),
                     ("Space", self.advance_or_check), ("Backspace", lambda: self.navigation_action("select_relative", -1)),
-                    ("Alt+F", lambda: self.image_action("toggle_fit")),
+                    ("Ctrl+0", lambda: self.image_action("toggle_fit")),
                     ("Alt+R", lambda: self.image_action("rotate")),
                     ("Alt+C", lambda: self.image_action("toggle_crop")),
                     ("Alt+J", lambda: self.image_action("toggle_splice")),
@@ -5667,10 +5690,10 @@ class PicView(QMainWindow):
                     ("Alt+M", lambda: self.image_action("toggle_mosaic")),
                     ("Alt+V", lambda: self.image_action("mirror_v")), ("Alt+H", lambda: self.image_action("mirror_h")),
                     ("+", lambda: self.zoom_focused(1)), ("=", lambda: self.zoom_focused(1)),
-                    ("-", lambda: self.zoom_focused(-1)), ("0", lambda: self.zoom_focused(0)), ("F11", lambda: self.image_action("open_full"))]
+                    ("-", lambda: self.zoom_focused(-1)), ("Ctrl+Alt+0", lambda: self.zoom_focused(0)), ("F11", lambda: self.image_action("open_full"))]
         modifier = "Meta" if sys.platform == "darwin" else "Ctrl"
         bindings += [(f"{modifier}+{key}", lambda direction=direction: self.zoom_focused(direction))
-                     for key, direction in (("+", 1), ("=", 1), ("-", -1), ("0", 0))]
+                     for key, direction in (("+", 1), ("=", 1), ("-", -1))]
         bindings += [("Ctrl+PgDown", lambda: self.switch_tab(1)),
                      ("Ctrl+PgUp", lambda: self.switch_tab(-1)),
                      ("Ctrl+Tab", lambda: self.switch_tab(1)),
