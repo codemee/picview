@@ -2932,7 +2932,9 @@ class ImagePane(QFrame):
         # QRegion built from a polygon drops its right/bottom edge pixel, so
         # grow the shape by one pixel to keep the image area flush.
         path.addRoundedRect(QRectF(rect.x(), rect.y() - radius, rect.width() + 1, rect.height() + radius + 1), radius, radius)
-        self.scroll.setMask(QRegion(path.toFillPolygon().toPolygon()))
+        # Never let the mask extend above the widget: on macOS that region
+        # leaks over the comparison title bar.
+        self.scroll.setMask(QRegion(path.toFillPolygon().toPolygon()).intersected(QRegion(rect)))
     def refresh_after_resize(self):
         self.apply_default_zoom()
         self.render()
@@ -5936,7 +5938,7 @@ def set_application_identity(app: QApplication) -> None:
     app.setApplicationName("PicView")
     # macOS uses the application icon for the Dock; a window icon alone
     # leaves Python's icon in place when running outside an .app bundle.
-    icon_path = Path(__file__).parent / "assets" / ("picview-icon.ico" if sys.platform == "win32" else "picview-icon.png")
+    icon_path = Path(__file__).parent / "assets" / {"win32": "picview-icon.ico", "darwin": "picview-icon-macos.png"}.get(sys.platform, "picview-icon.png")
     app.setWindowIcon(QIcon(str(icon_path)))
 
 

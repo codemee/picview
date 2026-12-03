@@ -66,7 +66,7 @@ From the project directory, run:
 uv run picview
 ```
 
-When launched through Python/uv on macOS, the Dock uses the PicView icon, but the application menu may still be named Python. Use the desktop `PicView.app` for the full application name and icon.
+When launched through Python/uv on macOS, the Dock uses the PicView icon, but the application menu may still be named Python. Use the desktop `PicView.app` for the full application name and icon. macOS uses a separate padded icon (artwork occupies 824px of the 1024px canvas, following Apple's icon template) so the Dock size matches other apps.
 
 ## Usage
 
@@ -122,7 +122,7 @@ When launched through Python/uv on macOS, the Dock uses the PicView icon, but th
 - Large-image rendering improvements are shared across platforms. The network-drive optimizations above currently activate only on Windows; SMB shares mounted under `/Volumes/...` on macOS still use the standard loading path.
 - Resizing panes rearranges existing thumbnails without decoding every image again.
 - The status bar shows the current image zoom percentage. Hover over the percentage to show a separate zoom toolbar above the status bar; moving away hides it. In comparison mode, the status controls follow the selected image. The thumbnail pane keeps its own size panel.
-- The settings panel and window title show the current version, for example **PicView v0.1.40**. On Windows, the window title remains available in the taskbar and Alt+Tab.
+- The settings panel and window title show the current version, for example **PicView v0.1.41**. On Windows, the window title remains available in the taskbar and Alt+Tab.
 
 ### Browse subfolders
 

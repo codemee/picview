@@ -77,7 +77,7 @@ def main():
             windows / "System32", windows,
         ]))
     if macos:
-        with Image.open(ROOT / "src" / "picview" / "assets" / "picview-icon.png") as icon:
+        with Image.open(ROOT / "src" / "picview" / "assets" / "picview-icon-macos.png") as icon:
             icon.save(build / "picview.icns")
     else:
         shutil.copyfile(ROOT / "src" / "picview" / "assets" / "picview-icon.ico", build / "picview.ico")
