@@ -4056,13 +4056,19 @@ class TabCloseButton(QToolButton):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("tabCloseButton")
-        self.setFixedSize(20, 20)
+        self.setFixedSize(18, 18)
+        self.setAutoRaise(True)
         self.setCursor(Qt.CursorShape.ArrowCursor)
 
     def paintEvent(self, event):
-        super().paintEvent(event)
+        # Flat, self-drawn button: never rely on the native style, which on
+        # macOS renders a gradient bezel when no stylesheet reaches the widget.
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        if self.underMouse() and self.isEnabled():
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(PALETTE["hover"]))
+            painter.drawRoundedRect(QRectF(self.rect()), 4, 4)
         painter.setPen(QPen(QColor(PALETTE["text"] if self.underMouse() else PALETTE["muted"]), 1))
         center = self.rect().center()
         painter.drawLine(center + QPoint(-3, -3), center + QPoint(3, 3))
