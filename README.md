@@ -66,7 +66,7 @@
 uv run picview
 ```
 
-macOS 從 Python／uv 啟動時，Dock 使用 PicView 圖示，但選單列名稱仍可能顯示 Python；使用桌面版 `PicView.app` 可取得完整的應用程式名稱與圖示。macOS 使用另附留白的圖示（圖案佔 1024px 畫布中的 824px，符合 Apple 圖示範本），Dock 大小與其他應用程式一致。
+macOS 從 Python／uv 啟動時，Dock 使用 PicView 圖示，但選單列名稱仍可能顯示 Python；使用桌面版 `PicView.app` 可取得完整的應用程式名稱與圖示。macOS 使用另附留白的圖示（圖案佔 1024px 畫布中的 824px，符合 Apple 圖示範本），Dock 大小與其他應用程式一致。打包後的 `PicView.app` 不會在執行時覆蓋 Dock 圖示，執行與未執行時都使用 `.icns`，大小固定。打包後的 `PicView.app` 不會在執行時覆蓋 Dock 圖示，執行與未執行時都使用 `.icns`，大小固定。
 
 ## 使用方式
 
@@ -122,7 +122,7 @@ macOS 從 Python／uv 啟動時，Dock 使用 PicView 圖示，但選單列名�
 - 大圖顯示改善為跨平台共用；上述網路磁碟最佳化目前僅啟用於 Windows。macOS 掛載於 `/Volumes/...` 的 SMB 磁碟仍使用一般讀取流程，尚未啟用這項網路最佳化。
 - 調整窗格大小只重新排列縮圖，不會重新解碼所有圖片。
 - 單圖與比圖共用狀態列的縮放控制；比圖時顯示目前選取圖片的比例，切換圖片時同步切換控制對象。縮圖窗格保留獨立的大小調整面板。
-- 設定面板與視窗標題會顯示目前版本，例如 **PicView v0.1.41**；Windows 視窗標題供工作列與 Alt+Tab 使用。
+- 設定面板與視窗標題會顯示目前版本，例如 **PicView v0.1.42**；Windows 視窗標題供工作列與 Alt+Tab 使用。
 
 ### 瀏覽子資料夾
 

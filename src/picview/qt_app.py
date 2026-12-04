@@ -5944,6 +5944,11 @@ def set_application_identity(app: QApplication) -> None:
     app.setApplicationName("PicView")
     # macOS uses the application icon for the Dock; a window icon alone
     # leaves Python's icon in place when running outside an .app bundle.
+    # In the packaged .app the Dock already uses the bundle's .icns, which is
+    # the same in every state; overriding it at runtime can show a different
+    # size while running.
+    if sys.platform == "darwin" and getattr(sys, "frozen", False):
+        return
     icon_path = Path(__file__).parent / "assets" / {"win32": "picview-icon.ico", "darwin": "picview-icon-macos.png"}.get(sys.platform, "picview-icon.png")
     app.setWindowIcon(QIcon(str(icon_path)))
 
