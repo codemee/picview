@@ -25,7 +25,12 @@ def smoke_test(report_path):
     app = qt_app.PicViewApplication([])
     qt_app.set_application_identity(app)
     assert app.applicationName() == "PicView"
-    assert not app.windowIcon().pixmap(32, 32).isNull(), "Bundled application icon could not be loaded"
+    # The packaged macOS app leaves the Dock icon to the bundle's .icns, so
+    # verify the bundled icon asset directly instead of the window icon.
+    from PySide6.QtGui import QIcon
+    assets = Path(qt_app.__file__).parent / "assets"
+    icon = QIcon(str(assets / "picview-icon-macos.png")) if sys.platform == "darwin" else app.windowIcon()
+    assert not icon.pixmap(32, 32).isNull(), "Bundled application icon could not be loaded"
     assert not qt_app.window_chrome.application_icon_pixmap(32, app.devicePixelRatio()).isNull(), "Bundled toolbar application icon could not be loaded"
     with tempfile.TemporaryDirectory() as directory:
         folder = Path(directory).resolve()
