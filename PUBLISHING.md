@@ -33,6 +33,7 @@ For an existing PyPI project, add the same publisher under the project's Publish
 - `README.md` is the default Traditional Chinese guide and the PyPI project description. Keep `README.en.md` in sync; `README.zh-TW.md` preserves the former Chinese documentation link.
 - Update usage instructions and release notes when behavior changes.
 - Keep all links in the published README absolute, including documentation, images, and language links, so they also resolve on PyPI. Verify the built package description before publishing.
+- The macOS icon (`src/picview/assets/picview-icon-macos.png`, source of the `.icns`) puts the artwork on its own Apple-template squircle (824px of the 1024px canvas). macOS adds a gray backing plate to transparent-background icons and shows full-bleed icons too large. Regenerate it from `picview-icon.png` with `uv run python scripts/export_macos_icon.py`. The packaged app leaves the Dock icon to the bundle's `.icns` and does not override it at runtime.
 - Regenerate light/dark button images with `uv run python scripts/export_doc_icons.py` when icon shapes change. Keep their button backgrounds and HTML `<kbd>` keycaps readable in dark Markdown viewers.
 
 ## Desktop releases
