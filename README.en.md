@@ -122,7 +122,7 @@ When launched through Python/uv on macOS, the Dock uses the PicView icon, but th
 - Large-image rendering improvements are shared across platforms. The network-drive optimizations above currently activate only on Windows; SMB shares mounted under `/Volumes/...` on macOS still use the standard loading path.
 - Resizing panes rearranges existing thumbnails without decoding every image again.
 - The status bar shows the current image zoom percentage. Hover over the percentage to show a separate zoom toolbar above the status bar; moving away hides it. In comparison mode, the status controls follow the selected image. The thumbnail pane keeps its own size panel.
-- The settings panel and window title show the current version, for example **PicView v0.1.44**. On Windows, the window title remains available in the taskbar and Alt+Tab.
+- The settings panel and window title show the current version, for example **PicView v0.1.45**. On Windows, the window title remains available in the taskbar and Alt+Tab.
 
 ### Browse subfolders
 
@@ -192,7 +192,7 @@ macOS provides two separate ways to open items. Both require the packaged `PicVi
 - <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/picview/main/docs/icons/modified-visible-dark.png"><img src="https://raw.githubusercontent.com/codemee/picview/main/docs/icons/modified-visible-light.png" width="34" height="34" alt="Show date modified" title="Show date modified"></picture> in the main window toolbar settings menu toggles **Show date modified** for all tabs. This global preference survives restarting and applies to new and duplicated tabs.
 - Cards show the local modification date and time at the bottom by default; hover over a truncated date to see the full timestamp.
 - Each tab remembers its sort method and direction when duplicated or restored after restarting. New or modified files update their order and timestamps automatically.
-- Right-click a thumbnail card and choose **Copy** to copy the original file to the clipboard for pasting into another application or folder.
+- Right-click a thumbnail card and choose **Copy** to copy the original file to the clipboard for pasting into another application or folder. With a single image selected, the image content is also copied, so it can be pasted into apps that only accept images, such as Claude Code.
 - **Properties** opens the native Explorer property sheet on Windows. On other platforms, or if the system dialog cannot open, it shows the file name, type, location, size, modification time, image dimensions, and creation time when available.
 - When the main window toolbar is narrow, use **⋯ More tools** to operate the sorting and date-display buttons.
 

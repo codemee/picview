@@ -122,7 +122,7 @@ macOS 從 Python／uv 啟動時，Dock 使用 PicView 圖示，但選單列名�
 - 大圖顯示改善為跨平台共用；上述網路磁碟最佳化目前僅啟用於 Windows。macOS 掛載於 `/Volumes/...` 的 SMB 磁碟仍使用一般讀取流程，尚未啟用這項網路最佳化。
 - 調整窗格大小只重新排列縮圖，不會重新解碼所有圖片。
 - 單圖與比圖共用狀態列的縮放控制；比圖時顯示目前選取圖片的比例，切換圖片時同步切換控制對象。縮圖窗格保留獨立的大小調整面板。
-- 設定面板與視窗標題會顯示目前版本，例如 **PicView v0.1.44**；Windows 視窗標題供工作列與 Alt+Tab 使用。
+- 設定面板與視窗標題會顯示目前版本，例如 **PicView v0.1.45**；Windows 視窗標題供工作列與 Alt+Tab 使用。
 
 ### 瀏覽子資料夾
 
@@ -190,7 +190,7 @@ macOS 提供兩種不同的開啟方式，皆需使用放在 Applications 的封
 - 主視窗工具列「…」選單中的 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/picview/main/docs/icons/modified-visible-dark.png"><img src="https://raw.githubusercontent.com/codemee/picview/main/docs/icons/modified-visible-light.png" width="34" height="34" alt="顯示修改日期時間" title="顯示修改日期時間"></picture> 切換 **顯示修改日期時間**，立即套用到所有標籤，並保留至下次開啟程式；新開與複製標籤也沿用此全域設定。
 - 縮圖卡片底部預設顯示本機時間的修改日期時間；卡片太窄時，將滑鼠停在日期上可查看完整時間。
 - 各標籤獨立保存排序方式與方向，複製標籤及重開程式時也會保留。新增或修改檔案後，排序與日期會自動更新。
-- 在縮圖卡片按滑鼠右鍵，選 **複製** 可將原始圖檔複製到剪貼簿，再貼至其他應用程式或資料夾。
+- 在縮圖卡片按滑鼠右鍵，選 **複製** 可將原始圖檔複製到剪貼簿，再貼至其他應用程式或資料夾；只選一張圖片時，同時提供圖片內容，可直接貼到 Claude Code 等只接受圖片的應用程式。
 - 右鍵選單的 **內容** 在 Windows 開啟檔案總管原生內容視窗；其他平台或系統視窗無法開啟時，顯示檔名、類型、位置、大小、修改時間、圖片尺寸，以及可取得的建立時間。
 - 主視窗工具列空間不足時，可從 **⋯ 更多工具** 操作排序與日期顯示按鈕。
 

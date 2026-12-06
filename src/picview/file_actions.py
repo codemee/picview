@@ -15,6 +15,12 @@ def copy_file(path: Path | list[Path]) -> None:
     if not paths: return
     data = QMimeData()
     data.setUrls([QUrl.fromLocalFile(str(item.resolve())) for item in paths])
+    if len(paths) == 1:
+        # Apps such as Claude Code only read bitmap formats; file URLs alone read as "no image".
+        reader = QImageReader(str(paths[0]))
+        reader.setAutoTransform(True)
+        image = reader.read()
+        if not image.isNull(): data.setImageData(image)
     QApplication.clipboard().setMimeData(data)
 
 

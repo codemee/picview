@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 from PIL import Image, ImageOps
-from PySide6.QtCore import QEvent, QEventLoop, QFileSystemWatcher, QLocale, QMimeData, QObject, QPoint, QPointF, QRect, QRectF, QSize, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QEvent, QEventLoop, QFileSystemWatcher, QLocale, QMimeData, QObject, QPoint, QPointF, QRect, QRectF, QSize, QStandardPaths, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QAction, QColor, QDrag, QIcon, QImage, QKeySequence, QMouseEvent, QPainter, QPainterPath, QPen, QPixmap, QPalette, QRegion, QShortcut, QTransform
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QDoubleSpinBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLayout, QMainWindow,
@@ -4872,7 +4872,11 @@ class PicView(QMainWindow):
     def choose(self):
         current = self.folder
         initial = current.parent if current and current.parent != current and (is_network_path(current) or current.parent.is_dir()) else current
-        folder = QFileDialog.getExistingDirectory(self, self.t["open"], str(initial) if initial else "")
+        if not initial or not (is_network_path(initial) or Path(initial).is_dir()):
+            # An empty start makes Windows open the slow "Home" view; use a local folder instead.
+            initial = next((Path(p) for p in QStandardPaths.standardLocations(QStandardPaths.StandardLocation.PicturesLocation)
+                            if Path(p).is_dir()), Path.home())
+        folder = QFileDialog.getExistingDirectory(self, self.t["open"], str(initial))
         if folder: self.open_folder(Path(folder))
 
     def resolve_transfer_conflict(self, destination):
