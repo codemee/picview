@@ -5,8 +5,30 @@ from datetime import datetime
 from pathlib import Path
 
 from PySide6.QtCore import QMimeData, QMimeDatabase, Qt, QUrl
-from PySide6.QtGui import QImageReader
+from PIL import Image
+from PySide6.QtGui import QImage, QImageReader
 from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QFormLayout, QLabel, QVBoxLayout
+
+from .raster import decoded_frame
+
+
+def pillow_qimage(path: Path) -> QImage:
+    """Decode formats Qt cannot read (HEIC, JPEG XL, ...) through Pillow."""
+    try:
+        with Image.open(path) as source:
+            image = decoded_frame(source).convert("RGBA")
+            return QImage(image.tobytes(), image.width, image.height, QImage.Format.Format_RGBA8888).copy()
+    except Exception:
+        return QImage()
+
+
+def image_dimensions(path: Path) -> tuple[int, int] | None:
+    size = QImageReader(str(path)).size()
+    if size.isValid(): return size.width(), size.height()
+    try:
+        with Image.open(path) as source: return source.size
+    except Exception:
+        return None
 
 
 def copy_file(path: Path | list[Path]) -> None:
@@ -20,6 +42,7 @@ def copy_file(path: Path | list[Path]) -> None:
         reader = QImageReader(str(paths[0]))
         reader.setAutoTransform(True)
         image = reader.read()
+        if image.isNull(): image = pillow_qimage(paths[0])
         if not image.isNull(): data.setImageData(image)
     QApplication.clipboard().setMimeData(data)
 
@@ -81,8 +104,8 @@ def file_details(path: Path, labels: dict[str, str]) -> list[tuple[str, str]]:
     created = getattr(stat, "st_birthtime", None)
     if created is not None:
         rows.append((labels["created"], datetime.fromtimestamp(created).strftime("%Y-%m-%d %H:%M:%S")))
-    size = QImageReader(str(path)).size()
-    if size.isValid(): rows.append((labels["dimensions"], f"{size.width()} × {size.height()} px"))
+    size = image_dimensions(path)
+    if size: rows.append((labels["dimensions"], f"{size[0]} × {size[1]} px"))
     return rows
 
 

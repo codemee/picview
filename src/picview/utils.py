@@ -4,7 +4,11 @@ import re
 from pathlib import Path
 
 
-IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".tif", ".tiff", ".svg"}
+IMAGE_SUFFIXES = {
+    ".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".tif", ".tiff", ".svg",
+    ".heic", ".heif", ".avif", ".jxl", ".ico", ".icns", ".psd", ".tga", ".dds",
+    ".ppm", ".pgm", ".pbm", ".pnm",
+}
 
 
 def is_image_file(path: Path) -> bool:

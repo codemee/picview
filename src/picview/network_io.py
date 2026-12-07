@@ -14,7 +14,7 @@ import threading
 from PIL import Image
 from PySide6.QtCore import QObject, QTimer
 
-from .raster import decoded_frame
+from .raster import decoded_frame, frame_count
 from .utils import IMAGE_SUFFIXES, natural_key
 
 
@@ -153,7 +153,7 @@ def decode_network_image(path):
     frames = []
     with buffered_source(path, before) as stream, Image.open(stream) as image:
         loop = image.info.get("loop", 0)
-        for index in range(getattr(image, "n_frames", 1)):
+        for index in range(frame_count(image)):
             image.seek(index)
             frames.append((decoded_frame(image), max(20, int(image.info.get("duration", 100)))))
     after = file_version(path)

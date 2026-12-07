@@ -8,13 +8,26 @@ root = Path(SPECPATH).parent
 version = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
 is_macos = sys.platform == "darwin"
 
+from PyInstaller.utils.hooks import collect_all
+
+# HEIC and JPEG XL decoders ship native libraries that static analysis misses.
+plugin_datas, plugin_binaries, plugin_hidden = [], [], []
+for plugin in ("pillow_heif", "pillow_jxl"):
+    datas, binaries, hidden = collect_all(plugin)
+    plugin_datas += datas
+    plugin_binaries += binaries
+    plugin_hidden += hidden
+
 a = Analysis(
     [str(root / "packaging" / "launcher.py")],
     pathex=[str(root / "src")],
+    binaries=plugin_binaries,
+    hiddenimports=plugin_hidden,
     datas=[(str(root / "src" / "picview" / "assets" / "picview-icon.png"), "picview/assets"),
            (str(root / "src" / "picview" / "assets" / "picview-icon-macos.png"), "picview/assets"),
            (str(root / "src" / "picview" / "assets" / "picview-icon.ico"), "picview/assets"),
-           (str(root / "LICENSE"), "licenses")],
+           (str(root / "LICENSE"), "licenses"),
+           *plugin_datas],
     # The supported entry point uses Qt, not the legacy Tk implementation.
     excludes=["tkinter", "tkinterdnd2", "customtkinter"],
 )
@@ -52,6 +65,9 @@ if is_macos:
                     "public.jpeg", "public.png", "public.tiff",
                     "com.compuserve.gif", "com.microsoft.bmp",
                     "org.webmproject.webp", "public.svg-image",
+                    "public.heic", "public.heif", "public.avif", "public.jpeg-xl",
+                    "com.microsoft.ico", "com.apple.icns", "com.adobe.photoshop-image",
+                    "public.truevision-tga-image", "public.pbm",
                 ],
             }],
         },

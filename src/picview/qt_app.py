@@ -21,14 +21,14 @@ from . import __version__
 from .application import PicViewApplication
 from .crop import CropLabel
 from .background import BackgroundColorMenu
-from .editing import FORMATS, SAVE_FILTERS, mosaic_image, splice_image, transform_image, write_edits
+from .editing import ANIMATED_FORMATS, FORMATS, SAVE_FILTERS, mosaic_image, splice_image, transform_image, write_edits
 from .instance import InstanceReceiver, forward_paths
 from .about import AboutDialog
 from .file_actions import copy_file, show_properties
 from .settings import IMAGE_BACKGROUND_COLORS, load_settings, normalize_tab_state, save_settings
 from . import shell_integration
 from .svg import SvgDocument
-from .raster import decoded_frame
+from .raster import decoded_frame, frame_count
 from .raster_view import RasterState, RasterView, VIRTUAL_IMAGE_PIXELS
 from .network_io import is_network_path, scan_directory, LatestRequest, SCAN_POOL, IMAGE_POOL, decode_network_image, NetworkSvg
 from .thumbnails import THUMBNAILS, file_version
@@ -2378,7 +2378,7 @@ class ImagePane(QFrame):
         if path.suffix.lower() == ".svg": return [(SvgDocument(path), 100)]
         frames = []
         with Image.open(path) as image:
-            for index in range(getattr(image, "n_frames", 1)):
+            for index in range(frame_count(image)):
                 image.seek(index)
                 frames.append((decoded_frame(image), max(20, int(image.info.get("duration", 100)))))
         return frames
@@ -2786,6 +2786,8 @@ class ImagePane(QFrame):
 
     def save_image(self):
         if not self.frames or self.path is None: return False
+        # View-only formats (ICO, PSD, ...) cannot be overwritten; ask for a new format.
+        if self.path.suffix.lower() not in FORMATS: return self.save_image_as()
         return self.save_to(self.path)
 
     def save_image_as(self):
@@ -2810,7 +2812,7 @@ class ImagePane(QFrame):
         self.finish_crop()
         destination = Path(destination).resolve()
         fmt = FORMATS.get(destination.suffix.lower())
-        if len(self.frames) > 1 and fmt in {"JPEG", "BMP"}:
+        if len(self.frames) > 1 and fmt and fmt != "SVG" and fmt not in ANIMATED_FORMATS:
             if self.message_box(QMessageBox.Icon.Warning, self.labels["save_as"], self.labels["flatten_message"],
                     QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel,
                     QMessageBox.StandardButton.Cancel) != QMessageBox.StandardButton.Ok: return False

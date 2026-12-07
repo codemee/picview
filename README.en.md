@@ -85,7 +85,7 @@ When launched through Python/uv on macOS, the Dock uses the PicView icon, but th
 - Click the crop tool again to hide the handles and view the result. **Ctrl+Z** undoes cropping, rotation, and mirroring one step at a time; **Ctrl+Y** redoes them. Each handle drag counts as one step.
 - Cropping also applies to full-screen viewing and supports rotation, mirroring, SVG, and GIF. Entering comparison mode closes the crop handles.
 - The image toolbar provides Save (**Ctrl+S**) and Save As (**Ctrl+Shift+S**), saving edits at source resolution regardless of viewing zoom. Save As switches the current document to the new file. On macOS use Command instead of Ctrl and Command+Shift+Z to redo.
-- PNG, GIF, WebP, and TIFF retain multiple frames. JPEG and BMP save the current frame, with a warning before conversion. SVG sources can retain vector content when saved as SVG or be exported as bitmaps. JPEG fills transparency with white.
+- PNG, GIF, WebP, and TIFF retain multiple frames. Other formats (such as JPEG, BMP, HEIC, and AVIF) save the current frame, with a warning before conversion. SVG sources can retain vector content when saved as SVG or be exported as bitmaps. JPEG fills transparency with white.
 - An asterisk beside the filename in the status bar indicates unsaved edits. Changing images, folders, or tabs, closing a tab, or quitting prompts to Save, Discard, or Cancel. Comparison panes retain independent edit states.
 - Click Mosaic or press **Alt+M**, then drag a rectangle on the image and release to pixelate it. Repeat to cover additional regions; each rectangle is one undo step. Press **Alt+M** again to leave the tool. **Esc** cancels the current rectangle or leaves the tool when no selection is in progress.
 - Mosaic works outside comparison mode in the image pane and full screen, and is mutually exclusive with cropping. Use **Ctrl+Z/Ctrl+Y** to undo/redo, then Save or Save As to write the result. Animations apply the effect to every frame. SVG files containing mosaic edits are saved with embedded raster content.
@@ -122,7 +122,7 @@ When launched through Python/uv on macOS, the Dock uses the PicView icon, but th
 - Large-image rendering improvements are shared across platforms. The network-drive optimizations above currently activate only on Windows; SMB shares mounted under `/Volumes/...` on macOS still use the standard loading path.
 - Resizing panes rearranges existing thumbnails without decoding every image again.
 - The status bar shows the current image zoom percentage. Hover over the percentage to show a separate zoom toolbar above the status bar; moving away hides it. In comparison mode, the status controls follow the selected image. The thumbnail pane keeps its own size panel.
-- The settings panel and window title show the current version, for example **PicView v0.1.45**. On Windows, the window title remains available in the taskbar and Alt+Tab.
+- The settings panel and window title show the current version, for example **PicView v0.1.46**. On Windows, the window title remains available in the taskbar and Alt+Tab.
 
 ### Browse subfolders
 
@@ -164,7 +164,7 @@ macOS provides two separate ways to open items. Both require the packaged `PicVi
 
 | Method | Finder context-menu location | Supported items | How to enable |
 | --- | --- | --- | --- |
-| Open With | **Open With → PicView** | Supported images: JPEG, PNG, WebP, BMP, GIF, TIFF, SVG | Install and launch the App once for macOS to register it; the toolbar integration toggle is not required |
+| Open With | **Open With → PicView** | Supported images: JPEG, PNG, WebP, BMP, GIF, TIFF, SVG, HEIC/HEIF, AVIF, JPEG XL, ICO, ICNS, PSD, TGA | Install and launch the App once for macOS to register it; the toolbar integration toggle is not required |
 | Finder Services | **Services → Open in PicView** | Folders and supported images | Turn on the toolbar’s Finder integration toggle to install the service for the current user |
 
 - Turning off Finder integration removes only the Services command. PicView remains in the image’s Open With list.
@@ -199,6 +199,8 @@ macOS provides two separate ways to open items. Both require the packaged `PicVi
 ### Supported formats
 
 - Raster images: JPEG, PNG, WebP, BMP, GIF, and TIFF.
+- Other formats: HEIC/HEIF, AVIF, JPEG XL, ICO, ICNS, PSD (merged image only), TGA, DDS, and PBM/PGM/PPM/PNM.
+- HEIC/HEIF, AVIF, JPEG XL, and TGA can be viewed and saved; the rest are view-only, and saving asks you to choose another format. Camera RAW is not supported yet.
 - Vector images: static SVG.
 - SVG preserves transparency and renders again at the display resolution when zooming.
 - SVG supports comparison, rotation, mirroring, and full screen.

@@ -15,8 +15,12 @@ from .svg import SvgDocument
 
 
 FORMATS = {".png": "PNG", ".jpg": "JPEG", ".jpeg": "JPEG", ".webp": "WEBP",
-           ".bmp": "BMP", ".gif": "GIF", ".tif": "TIFF", ".tiff": "TIFF", ".svg": "SVG"}
-SAVE_FILTERS = "PNG (*.png);;JPEG (*.jpg *.jpeg);;WebP (*.webp);;BMP (*.bmp);;GIF (*.gif);;TIFF (*.tif *.tiff)"
+           ".bmp": "BMP", ".gif": "GIF", ".tif": "TIFF", ".tiff": "TIFF", ".svg": "SVG",
+           ".heic": "HEIF", ".heif": "HEIF", ".avif": "AVIF", ".jxl": "JXL", ".tga": "TGA"}
+# Formats that keep every frame when saved; all others save only the current frame.
+ANIMATED_FORMATS = {"GIF", "WEBP", "TIFF", "PNG"}
+SAVE_FILTERS = ("PNG (*.png);;JPEG (*.jpg *.jpeg);;WebP (*.webp);;BMP (*.bmp);;GIF (*.gif);;TIFF (*.tif *.tiff);;"
+                "HEIF (*.heic *.heif);;AVIF (*.avif);;JXL (*.jxl);;TGA (*.tga)")
 
 
 def transform_image(source, rotation, horizontal, vertical, box):
@@ -114,11 +118,12 @@ def write_edits(destination, frames, index, rotation, horizontal, vertical, box,
         if fmt == "SVG":
             temporary.write_bytes(svg_bytes(frames[index][0], rotation, horizontal, vertical, box))
         else:
-            animated = len(frames) > 1 and fmt in {"GIF", "WEBP", "TIFF", "PNG"}
+            animated = len(frames) > 1 and fmt in ANIMATED_FORMATS
             chosen = frames if animated else [frames[index]]
             images = [transform_image(source, rotation, horizontal, vertical, box) for source, _ in chosen]
             options = {}
-            if fmt == "WEBP": options.update(lossless=True)
+            if fmt in {"WEBP", "JXL"}: options.update(lossless=True)
+            if fmt in {"HEIF", "AVIF"}: options.update(quality=95)
             if fmt == "JPEG":
                 background = Image.new("RGB", images[0].size, "white")
                 background.paste(images[0], mask=images[0].getchannel("A"))
