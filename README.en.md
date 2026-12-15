@@ -89,7 +89,11 @@ When launched through Python/uv on macOS, the Dock uses the PicView icon, but th
 - An asterisk beside the filename in the status bar indicates unsaved edits. Changing images, folders, or tabs, closing a tab, or quitting prompts to Save, Discard, or Cancel. Comparison panes retain independent edit states.
 - Click Mosaic or press **Alt+M**, then drag a rectangle on the image and release to pixelate it. Repeat to cover additional regions; each rectangle is one undo step. Press **Alt+M** again to leave the tool. **Esc** cancels the current rectangle or leaves the tool when no selection is in progress.
 - Mosaic works outside comparison mode in the image pane and full screen, and is mutually exclusive with cropping. Use **Ctrl+Z/Ctrl+Y** to undo/redo, then Save or Save As to write the result. Animations apply the effect to every frame. SVG files containing mosaic edits are saved with embedded raster content.
-- Cut and join removes a strip and joins the remaining sides directly. Drag left/right to select a full-height column strip, or up/down for a full-width row strip. The translucent preview switches direction as you drag; release to apply. Clicking or selecting the entire image makes no change.
+- Cut and join removes a strip and joins the remaining sides, leaving a 12 px white gap at the join by default (no gap when the strip touches an image edge). The down arrow beside the tool button opens an options panel:
+  - **Gap width**: 0–200 px, default 12 px.
+  - **Draw two parallel wavy lines**: draws two parallel wavy lines in the gap with white space between them; set the **wave amplitude** (capped by the gap width) and the **wave color**.
+  - **Restore defaults**: resets all of the above. Options are kept per pane and are not saved between launches; full screen uses the pane's settings.
+- How to drag: drag left/right to select a full-height column strip, or up/down for a full-width row strip. The translucent preview switches direction as you drag; release to apply. Clicking or selecting the entire image makes no change.
 - Repeat to remove more strips; each splice is one undo step. Supports source-resolution saving, every animation frame, and full screen. **Esc** cancels the current selection or leaves the tool if none is active. Available outside comparison mode and mutually exclusive with crop and mosaic. Edited SVGs use embedded raster content.
 
 ### Window and toolbars

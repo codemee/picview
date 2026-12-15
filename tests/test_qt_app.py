@@ -107,8 +107,8 @@ def test_original_size_navigation_and_file_copy(tmp_path, monkeypatch):
     assert widgets[:3] == [window.image.drag_handle, window.image.save_button, window.image.save_as_button]
     assert widgets[-1] is window.image.background_button
     assert widgets[3].width() == 1
-    assert widgets[4:10] == [window.image.rotate_b, window.image.mh, window.image.mv,
-                            window.image.crop_button, window.image.splice_button, window.image.mosaic_button]
+    assert widgets[4:11] == [window.image.rotate_b, window.image.mh, window.image.mv,
+                            window.image.crop_button, window.image.splice_button, window.image.splice_options_button, window.image.mosaic_button]
     assert window.image.sync_button.isHidden()
     assert window.image.filename_label.isHidden()
     assert window.image.full.parentWidget() is window.image.zoom_panel

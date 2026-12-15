@@ -8,7 +8,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 from PIL.ImageQt import fromqimage
 
 from .svg import SvgDocument
@@ -45,21 +45,65 @@ def mosaic_image(image, box):
     return result
 
 
-def splice_image(image, axis, start, end):
-    """Remove a full-height/width strip and join the untouched pixel regions."""
+SPLICE_WAVE_COLOR = (70, 70, 70, 255)
+SPLICE_GAP = 12  # pixels of blank space left at a join, for later decoration (e.g. a wavy line)
+
+
+def wave_geometry(gap):
+    """Return (line thickness, spacing between the two lines, largest amplitude that fits in the gap)."""
+    thickness = max(1.0, gap / 12)
+    spacing = gap * 0.45  # the white space between the two lines
+    return thickness, spacing, max(0.0, (gap - spacing - thickness) / 2 - 0.5)
+
+
+def draw_wave(image, axis, offset, gap, amplitude=None, color=SPLICE_WAVE_COLOR):
+    """Draw two parallel sine waves with white space between, along the whole gap strip, in place."""
+    if gap < 3: return
+    scale = 4  # supersample, then reduce for an anti-aliased line
+    width, height = image.size
+    length = width if axis == "y" else height
+    box = (0, offset, width, offset + gap) if axis == "y" else (offset, 0, offset + gap, height)
+    size = (length, gap) if axis == "y" else (gap, length)
+    layer = Image.new("RGBA", (size[0] * scale, size[1] * scale), (0, 0, 0, 0))
+    thickness, spacing, limit = wave_geometry(gap)
+    amplitude = limit if amplitude is None else max(0.0, min(amplitude, limit))
+    period = max(gap * 2.0, 8.0)
+    draw = ImageDraw.Draw(layer)
+    for side in (-1, 1):
+        points = []
+        for step in range(length * scale + 1):
+            t = step / scale
+            d = gap / 2 + side * spacing / 2 + amplitude * math.sin(2 * math.pi * t / period)
+            points.append((t * scale, d * scale) if axis == "y" else (d * scale, t * scale))
+        draw.line(points, fill=color, width=max(1, round(thickness * scale)), joint="curve")
+    layer = layer.resize(size, Image.Resampling.LANCZOS)
+    region = image.crop(box).convert("RGBA")
+    region.alpha_composite(layer)
+    image.paste(region.convert(image.mode), box[:2])
+
+def splice_image(image, axis, start, end, gap=SPLICE_GAP, wave=False, amplitude=None, color=SPLICE_WAVE_COLOR):
+    """Remove a full-height/width strip and join the remaining regions with a white gap.
+
+    No gap is added when the removed strip touches an edge, since nothing is joined.
+    With `wave`, two parallel wavy lines of the given `amplitude` (px, capped to fit) are drawn in the gap.
+    """
     if axis not in ("x", "y"): raise ValueError("Invalid splice axis")
     width, height = image.size
     extent = width if axis == "x" else height
     if not 0 <= start < end <= extent or end - start >= extent:
         raise ValueError("A splice must leave at least one pixel")
+    if start == 0 or end == extent: gap = 0
+    fill = (255, 255, 255, 255) if image.mode == "RGBA" else "white"
     if axis == "x":
-        result = Image.new(image.mode, (width - end + start, height))
+        result = Image.new(image.mode, (width - end + start + gap, height), fill)
         result.paste(image.crop((0, 0, start, height)), (0, 0))
-        result.paste(image.crop((end, 0, width, height)), (start, 0))
+        result.paste(image.crop((end, 0, width, height)), (start + gap, 0))
     else:
-        result = Image.new(image.mode, (width, height - end + start))
+        result = Image.new(image.mode, (width, height - end + start + gap), fill)
         result.paste(image.crop((0, 0, width, start)), (0, 0))
-        result.paste(image.crop((0, end, width, height)), (0, start))
+        result.paste(image.crop((0, end, width, height)), (0, start + gap))
+    if wave and gap:
+        draw_wave(result, axis, start, gap, amplitude, tuple(color))
     return result
 
 

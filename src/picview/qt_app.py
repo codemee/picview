@@ -13,7 +13,7 @@ from PIL import Image, ImageOps
 from PySide6.QtCore import QEvent, QEventLoop, QFileSystemWatcher, QLocale, QMimeData, QObject, QPoint, QPointF, QRect, QRectF, QSize, QStandardPaths, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QAction, QColor, QDrag, QIcon, QImage, QKeySequence, QMouseEvent, QPainter, QPainterPath, QPen, QPixmap, QPalette, QRegion, QShortcut, QTransform
 from PySide6.QtWidgets import (
-    QApplication, QCheckBox, QDoubleSpinBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLayout, QMainWindow,
+    QApplication, QCheckBox, QColorDialog, QDoubleSpinBox, QSpinBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLayout, QMainWindow,
     QMenu, QMessageBox, QPushButton, QProgressDialog, QProxyStyle, QRubberBand, QScrollArea, QScrollBar, QSlider, QSplitter, QStackedWidget, QStatusBar, QTabBar, QStyle, QStyleOptionSlider, QStyleOptionTab, QToolButton, QVBoxLayout, QWidget, QWidgetAction, QSizePolicy,
 )
 
@@ -21,7 +21,7 @@ from . import __version__
 from .application import PicViewApplication
 from .crop import CropLabel
 from .background import BackgroundColorMenu
-from .editing import ANIMATED_FORMATS, FORMATS, SAVE_FILTERS, mosaic_image, splice_image, transform_image, write_edits
+from .editing import ANIMATED_FORMATS, FORMATS, SAVE_FILTERS, SPLICE_GAP, SPLICE_WAVE_COLOR, wave_geometry, mosaic_image, splice_image, transform_image, write_edits
 from .instance import InstanceReceiver, forward_paths
 from .about import AboutDialog
 from .file_actions import copy_file, show_properties
@@ -360,6 +360,7 @@ TEXT["en"].update({
     "crop": "Crop image (drag edge or corner handles)",
     "mosaic": "Mosaic (drag a rectangle)",
     "splice": "Cut and join (drag to remove a row or column strip)",
+    "splice_options": "Cut and join options", "splice_gap": "Gap width (px)", "splice_wave": "Draw two parallel wavy lines in the gap", "splice_amplitude": "Wave amplitude (px)", "splice_color": "Wave color", "splice_reset": "Restore defaults", "splice_color_title": "Choose wave color",
     "save_image": "Save image", "save_as": "Save image as", "save_error": "Could not save image:\n{error}",
     "unsaved_title": "Unsaved changes", "unsaved_message": "Save changes to {name}?",
     "dialog_save": "Save", "dialog_discard": "Discard", "dialog_cancel": "Cancel",
@@ -404,6 +405,7 @@ TEXT["zh"].update({
     "crop": "裁切圖片（拖曳邊角控點）",
     "mosaic": "馬賽克（拖曳矩形範圍）",
     "splice": "裁剪接合（拖曳移除橫條或直條）",
+    "splice_options": "裁剪接合選項", "splice_gap": "留白寬度（px）", "splice_wave": "在接合處畫兩條平行波浪線", "splice_amplitude": "波浪幅度（px）", "splice_color": "波浪線顏色", "splice_reset": "回復預設設定", "splice_color_title": "選擇波浪線顏色",
     "save_image": "存檔", "save_as": "另存新檔", "save_error": "無法儲存圖片：\n{error}",
     "unsaved_title": "尚未儲存的修改", "unsaved_message": "要儲存對「{name}」的修改嗎？",
     "dialog_save": "儲存", "dialog_discard": "不儲存", "dialog_cancel": "取消",
@@ -2032,6 +2034,57 @@ class ImagePane(QFrame):
         self.splice_button.setEnabled(False)
         self.splice_button.toggled.connect(self.set_splice_active)
         bar.addWidget(self.splice_button)
+        self.splice_gap, self.splice_wave = SPLICE_GAP, False
+        self.splice_options_button = IconButton("tab-list", labels["splice_options"])
+        self.splice_options_button.set_dropdown()
+        self.splice_options_menu = QMenu(self.splice_options_button)
+        options = QWidget(self.splice_options_menu)
+        options_layout = QVBoxLayout(options)
+        options_layout.setContentsMargins(10, 8, 10, 8)
+        options_layout.setSpacing(6)
+        gap_row = QHBoxLayout()
+        self.splice_gap_label = QLabel(labels["splice_gap"], options)
+        self.splice_gap_spin = QSpinBox(options)
+        self.splice_gap_spin.setRange(0, 200)
+        self.splice_gap_spin.setValue(SPLICE_GAP)
+        self.splice_gap_spin.valueChanged.connect(self.set_splice_gap)
+        gap_row.addWidget(self.splice_gap_label)
+        gap_row.addWidget(self.splice_gap_spin)
+        options_layout.addLayout(gap_row)
+        self.splice_wave_check = QCheckBox(labels["splice_wave"], options)
+        self.splice_wave_check.toggled.connect(self.set_splice_wave)
+        options_layout.addWidget(self.splice_wave_check)
+        amplitude_row = QHBoxLayout()
+        self.splice_amplitude_label = QLabel(labels["splice_amplitude"], options)
+        self.splice_amplitude_spin = QDoubleSpinBox(options)
+        self.splice_amplitude_spin.setDecimals(1)
+        self.splice_amplitude_spin.setSingleStep(0.5)
+        self.splice_amplitude_spin.setRange(0, wave_geometry(SPLICE_GAP)[2])
+        self.splice_amplitude_spin.setValue(2.0)
+        self.splice_amplitude_spin.setEnabled(False)
+        self.splice_amplitude_label.setEnabled(False)
+        amplitude_row.addWidget(self.splice_amplitude_label)
+        amplitude_row.addWidget(self.splice_amplitude_spin)
+        options_layout.addLayout(amplitude_row)
+        color_row = QHBoxLayout()
+        self.splice_color_label = QLabel(labels["splice_color"], options)
+        self.splice_color_button = QPushButton(options)
+        self.splice_color_button.setFixedWidth(60)
+        self.splice_color_button.clicked.connect(self.choose_splice_color)
+        self.splice_wave_color = SPLICE_WAVE_COLOR
+        self.update_splice_color_button()
+        color_row.addWidget(self.splice_color_label)
+        color_row.addWidget(self.splice_color_button)
+        options_layout.addLayout(color_row)
+        self.splice_reset_button = QPushButton(labels["splice_reset"], options)
+        self.splice_reset_button.clicked.connect(self.reset_splice_options)
+        options_layout.addWidget(self.splice_reset_button)
+        options_action = QWidgetAction(self.splice_options_menu)
+        options_action.setDefaultWidget(options)
+        self.splice_options_menu.addAction(options_action)
+        self.splice_options_button.setMenu(self.splice_options_menu)
+        self.splice_options_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        bar.addWidget(self.splice_options_button)
         self.mosaic_button = IconButton("mosaic", labels["mosaic"])
         self.mosaic_button.setCheckable(True)
         self.mosaic_button.setEnabled(False)
@@ -2075,7 +2128,7 @@ class ImagePane(QFrame):
         self.setMinimumSize(54, 50)
         layout.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
         self.toolbar_overflow = ToolbarOverflow(self.toolbar_widget, bar,
-            [self.end_compare_button, self.sync_button, self.background_button, self.save_as_button, self.save_button, self.mv, self.mh, self.rotate_b, self.mosaic_button, self.splice_button, self.crop_button, self.filename_label, self.drag_handle],
+            [self.end_compare_button, self.sync_button, self.background_button, self.save_as_button, self.save_button, self.mv, self.mh, self.rotate_b, self.mosaic_button, self.splice_options_button, self.splice_button, self.crop_button, self.filename_label, self.drag_handle],
             lambda: self.labels["more_tools"])
         layout.addWidget(self.toolbar_widget)
         self.comparison_header = QWidget(self)
@@ -2115,6 +2168,13 @@ class ImagePane(QFrame):
     def update_shortcut_tooltips(self):
         self.splice_button.setToolTip(shortcut_tooltip(self.labels["splice"], "Alt+J"))
         self.splice_button.setAccessibleName(self.labels["splice"])
+        self.splice_options_button.setToolTip(self.labels["splice_options"])
+        self.splice_options_button.setAccessibleName(self.labels["splice_options"])
+        self.splice_gap_label.setText(self.labels["splice_gap"])
+        self.splice_wave_check.setText(self.labels["splice_wave"])
+        self.splice_amplitude_label.setText(self.labels["splice_amplitude"])
+        self.splice_color_label.setText(self.labels["splice_color"])
+        self.splice_reset_button.setText(self.labels["splice_reset"])
         self.mosaic_button.setToolTip(shortcut_tooltip(self.labels["mosaic"], "Alt+M"))
         self.mosaic_button.setAccessibleName(self.labels["mosaic"])
         for button, key in ((self.crop_button, "crop"),):
@@ -2659,6 +2719,34 @@ class ImagePane(QFrame):
             for label in labels: label.cancel_splice_selection()
         else: self.splice_button.setChecked(False)
 
+    def set_splice_gap(self, gap):
+        self.splice_gap = gap
+        # The wave can only be as tall as the gap leaves room for.
+        self.splice_amplitude_spin.setMaximum(wave_geometry(gap)[2])
+
+    def update_splice_color_button(self):
+        r, g, b, _ = self.splice_wave_color
+        self.splice_color_button.setStyleSheet(f"background:rgb({r},{g},{b});border:1px solid {PALETTE['edge']};min-height:18px;")
+
+    def choose_splice_color(self):
+        self.splice_options_menu.hide()
+        color = QColorDialog.getColor(QColor(*self.splice_wave_color), self, self.labels["splice_color_title"])
+        if color.isValid():
+            self.splice_wave_color = (color.red(), color.green(), color.blue(), 255)
+            self.update_splice_color_button()
+
+    def reset_splice_options(self):
+        self.splice_gap_spin.setValue(SPLICE_GAP)
+        self.splice_wave_check.setChecked(False)
+        self.splice_amplitude_spin.setValue(2.0)
+        self.splice_wave_color = SPLICE_WAVE_COLOR
+        self.update_splice_color_button()
+
+    def set_splice_wave(self, checked):
+        self.splice_wave = checked
+        self.splice_amplitude_spin.setEnabled(checked)
+        self.splice_amplitude_label.setEnabled(checked)
+
     def apply_splice(self, axis, start, end):
         if not self.frames or not self.splice_button.isEnabled() or axis not in ("x", "y"): return
         width, height = self.image_size()
@@ -2667,7 +2755,8 @@ class ImagePane(QFrame):
                               max(0, min(extent, round(end * extent)))))
         if first == last or last - first >= extent: return
         try:
-            frames = [(splice_image(transform_image(source, self.rotation, self.fh, self.fv, self.crop_box()), axis, first, last), delay)
+            frames = [(splice_image(transform_image(source, self.rotation, self.fh, self.fv, self.crop_box()), axis, first, last,
+                                  self.splice_gap, self.splice_wave, self.splice_amplitude_spin.value(), self.splice_wave_color), delay)
                       for source, delay in self.frames]
         except Exception as error:
             self.message_box(QMessageBox.Icon.Critical, self.labels["splice"], str(error))

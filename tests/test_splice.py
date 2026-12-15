@@ -4,6 +4,7 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox
 
+from picview.editing import wave_geometry
 from picview.qt_app import ImagePane
 from test_crop import move_drag
 from test_editing import assert_saved, pattern
@@ -51,13 +52,14 @@ def test_splice_gestures_join_original_pixels_at_any_zoom(browser, axis, reverse
     QTest.mouseRelease(pane.label, Qt.MouseButton.LeftButton, pos=end)
     result = pane.image()
     if axis == "x":
-        assert result.size == (80, 80)
+        assert result.size == (92, 80)
         assert result.crop((0, 0, 20, 80)).tobytes() == original.crop((0, 0, 20, 80)).tobytes()
-        assert result.crop((20, 0, 80, 80)).tobytes() == original.crop((60, 0, 120, 80)).tobytes()
+        assert result.crop((20, 0, 32, 80)).getextrema() == ((255, 255),) * 3 + ((255, 255),) if result.mode == "RGBA" else True
+        assert result.crop((32, 0, 92, 80)).tobytes() == original.crop((60, 0, 120, 80)).tobytes()
     else:
-        assert result.size == (120, 40)
+        assert result.size == (120, 52)
         assert result.crop((0, 0, 120, 16)).tobytes() == original.crop((0, 0, 120, 16)).tobytes()
-        assert result.crop((0, 16, 120, 40)).tobytes() == original.crop((0, 56, 120, 80)).tobytes()
+        assert result.crop((0, 28, 120, 52)).tobytes() == original.crop((0, 56, 120, 80)).tobytes()
     assert pane.is_modified and len(pane.undo_stack) == 1
     assert pane.splice_button.isChecked() and path.read_bytes() == data
     assert window.image_status.details.startswith(path.name + " *")
@@ -86,7 +88,7 @@ def test_preview_changes_direction_and_spans_image_before_release(browser):
     assert label.splice_rect().getRect() == pytest.approx((0., 20., 120., 40.))
     assert label.grab().toImage().pixelColor(40, 10) == original_color
     QTest.mouseRelease(label, Qt.MouseButton.LeftButton, pos=QPoint(25, 60))
-    assert pane.image_size() == (120, 40)
+    assert pane.image_size() == (120, 52)
 
 
 @pytest.mark.parametrize("size,delta,axis", [((400, 40), (20, 10), "x"), ((40, 400), (10, 20), "y")])
@@ -151,9 +153,9 @@ def test_splice_after_other_edits_and_save_with_history(browser):
     pane.splice_button.click()
     drag(pane.label, QPoint(20, 20), QPoint(60, 25))
     result = pane.image().copy()
-    assert result.size == (20, 60) and len(pane.undo_stack) == 4
+    assert result.size == (32, 60) and len(pane.undo_stack) == 4
     assert result.crop((0, 0, 10, 60)).tobytes() == before.crop((0, 0, 10, 60)).tobytes()
-    assert result.crop((10, 0, 20, 60)).tobytes() == before.crop((30, 0, 40, 60)).tobytes()
+    assert result.crop((22, 0, 32, 60)).tobytes() == before.crop((30, 0, 40, 60)).tobytes()
     assert pane.save_image()
     assert_saved(path, result)
     pane.undo()
@@ -183,7 +185,7 @@ def test_splice_fullscreen_and_overflow(browser):
     QTest.keyClick(full, Qt.Key.Key_J, Qt.KeyboardModifier.AltModifier)
     assert full.image_label.splice_active and full.image_toolbar.splice_button.isChecked()
     drag(full.image_label, QPoint(40, 20), QPoint(160, 25))
-    assert pane.image_size() == (60, 80)
+    assert pane.image_size() == (72, 80)
     QTest.keyClick(full, Qt.Key.Key_Escape)
     assert pane.full_window is full and not pane.splice_button.isChecked()
     full.close()
@@ -197,10 +199,10 @@ def test_splice_animation_and_svg_output(browser):
     pane = window.open_folder(folders[0], path).image
     pane.splice_button.click()
     pane.apply_splice("y", .25, .75)
-    assert all(source.size == (120, 40) for source, _ in pane.frames)
+    assert all(source.size == (120, 52) for source, _ in pane.frames)
     assert pane.save_image()
     with Image.open(path) as saved:
-        assert saved.n_frames == 2 and saved.size == (120, 40) and saved.info["loop"] == 3
+        assert saved.n_frames == 2 and saved.size == (120, 52) and saved.info["loop"] == 3
         assert saved.info["duration"] == 80
         saved.seek(1)
         assert saved.info["duration"] == 160
@@ -210,7 +212,7 @@ def test_splice_animation_and_svg_output(browser):
     pane.load(svg)
     pane.splice_button.click()
     pane.apply_splice("x", 1 / 3, 2 / 3)
-    assert pane.image_size() == (80, 80)
+    assert pane.image_size() == (92, 80)
     assert pane.save_image()
     actual = pane.image()
     assert actual.pixelColor(20, 40).red() == 255 and actual.pixelColor(60, 40).blue() == 255
@@ -225,6 +227,76 @@ def test_splice_preserves_transparency(browser):
     pane = window.open_folder(folders[0], path).image
     pane.apply_splice("x", .25, .75)
     result = pane.image()
-    assert result.mode == "RGBA" and result.size == (60, 80)
+    assert result.mode == "RGBA" and result.size == (72, 80)
     assert result.crop((0, 0, 30, 80)).tobytes() == original.crop((0, 0, 30, 80)).tobytes()
-    assert result.crop((30, 0, 60, 80)).tobytes() == original.crop((90, 0, 120, 80)).tobytes()
+    assert result.crop((42, 0, 72, 80)).tobytes() == original.crop((90, 0, 120, 80)).tobytes()
+
+
+def test_splice_options_gap_width_and_wave(browser):
+    window, folders = browser
+    path = folders[0] / "solid.png"
+    Image.new("RGBA", (120, 80), (200, 30, 30, 255)).save(path)
+    pane = window.open_folder(folders[0], path).image
+    assert pane.splice_gap_spin.value() == 12 and not pane.splice_wave_check.isChecked()
+    pane.splice_gap_spin.setValue(20)
+    pane.apply_splice("x", .25, .5)
+    assert pane.image_size() == (110, 80)
+    assert pane.image().getpixel((35, 40)) == (255, 255, 255, 255)
+    pane.undo()
+    pane.splice_wave_check.setChecked(True)
+    pane.apply_splice("x", .25, .5)
+    result = pane.image()
+    rows = {y for y in range(80) for x in range(30, 50) if result.getpixel((x, y))[0] < 120}
+    assert len(rows) == 80  # the line is continuous along the full length
+    assert result.getpixel((5, 5)) == (200, 30, 30, 255)  # image content untouched
+    pane.undo()
+    pane.splice_gap_spin.setValue(0)
+    pane.apply_splice("x", .25, .5)
+    assert pane.image_size() == (90, 80)
+
+def test_splice_wave_amplitude_option(browser):
+    window, folders = browser
+    path = folders[0] / "solid2.png"
+    Image.new("RGBA", (120, 80), (200, 30, 30, 255)).save(path)
+    pane = window.open_folder(folders[0], path).image
+    assert not pane.splice_amplitude_spin.isEnabled()
+    pane.splice_wave_check.setChecked(True)
+    assert pane.splice_amplitude_spin.isEnabled()
+    pane.splice_gap_spin.setValue(40)
+
+    def swing(amplitude):
+        pane.splice_amplitude_spin.setValue(amplitude)
+        pane.apply_splice("x", .25, .5)
+        result = pane.image()
+        columns = [x for x in range(30, 70) for y in range(80) if result.getpixel((x, y))[0] < 120]
+        pane.undo()
+        return max(columns) - min(columns)
+
+    small, large = swing(1), swing(6)
+    assert large > small + 6
+    assert pane.splice_amplitude_spin.maximum() == pytest.approx(wave_geometry(40)[2], abs=.1)
+    pane.splice_gap_spin.setValue(12)
+    assert pane.splice_amplitude_spin.maximum() < 3
+
+
+def test_splice_wave_color_and_reset(browser, monkeypatch):
+    window, folders = browser
+    path = folders[0] / "solid3.png"
+    Image.new("RGBA", (120, 80), (200, 30, 30, 255)).save(path)
+    pane = window.open_folder(folders[0], path).image
+    from PySide6.QtGui import QColor
+    from PySide6.QtWidgets import QColorDialog
+    monkeypatch.setattr(QColorDialog, "getColor", lambda *args, **kwargs: QColor(0, 0, 255))
+    pane.splice_wave_check.setChecked(True)
+    pane.splice_gap_spin.setValue(30)
+    pane.splice_color_button.click()
+    assert pane.splice_wave_color == (0, 0, 255, 255)
+    pane.apply_splice("x", .25, .5)
+    result = pane.image()
+    assert any(result.getpixel((x, y)) == (0, 0, 255, 255) for x in range(30, 60) for y in range(80))
+    pane.undo()
+    pane.splice_amplitude_spin.setValue(5)
+    pane.splice_reset_button.click()
+    assert pane.splice_gap_spin.value() == 12 and not pane.splice_wave_check.isChecked()
+    assert pane.splice_amplitude_spin.value() == 2.0 and not pane.splice_amplitude_spin.isEnabled()
+    assert pane.splice_wave_color == (70, 70, 70, 255)

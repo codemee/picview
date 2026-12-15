@@ -192,6 +192,7 @@ def test_virtual_edit_tools_save_native_pixels_and_undo(virtual_browser):
     mosaic = pane.image().copy()
     assert mosaic.size == original.size and mosaic.tobytes() != original.tobytes()
     assert mosaic.crop((0, 0, 20, 80)).tobytes() == original.crop((0, 0, 20, 80)).tobytes()
+    pane.splice_gap_spin.setValue(0)
     pane.splice_button.click()
     QTest.mousePress(pane.label, Qt.MouseButton.LeftButton, pos=QPoint(40, 20))
     move_drag(pane.label, QPoint(80, 24))
