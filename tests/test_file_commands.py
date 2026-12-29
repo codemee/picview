@@ -85,6 +85,28 @@ def test_cut_and_paste_moves_and_empties_the_clipboard(browser):
     assert not first.pending_notification and moved not in first.files
 
 
+def test_replacing_a_briefly_locked_file_retries(browser, monkeypatch):
+    # Windows refuses to replace a file while a thumbnail worker still reads it.
+    window, folders = browser
+    source = folders[0] / "image0.png"
+    source.write_bytes(b"new")
+    window.resolve_transfer_conflict = lambda _destination: "replace"
+    attempts = []
+    replace = os.replace
+
+    def locked_twice(*paths):
+        attempts.append(paths)
+        if len(attempts) < 3:
+            error = PermissionError("temporarily locked")
+            error.winerror = 5
+            raise error
+        replace(*paths)
+    monkeypatch.setattr(os, "replace", locked_twice)
+    window.transfer_files([source], folders[1], False)
+    assert len(attempts) == 3 and not window._transfer_errors
+    assert (folders[1] / "image0.png").read_bytes() == b"new"
+
+
 def test_repeated_conflict_choice_and_folder_conflicts(browser, tmp_path):
     window, folders = browser
     window.open_folder(folders[1])

@@ -151,6 +151,18 @@ def svg_bytes(source, rotation, horizontal, vertical, box):
     return ET.tostring(root, encoding="utf-8", xml_declaration=True)
 
 
+def replace_file(source, destination):
+    for attempt in range(6):
+        try:
+            os.replace(source, destination)
+            return
+        except PermissionError as error:
+            # Windows thumbnail readers and scanners can briefly hold the
+            # destination. Never remove it before a successful replacement.
+            if attempt == 5 or getattr(error, "winerror", None) not in (5, 32, 33): raise
+            time.sleep(.03 * 2 ** attempt)
+
+
 def write_edits(destination, frames, index, rotation, horizontal, vertical, box, loop=0):
     destination = Path(destination)
     fmt = FORMATS.get(destination.suffix.lower())
@@ -178,14 +190,6 @@ def write_edits(destination, frames, index, rotation, horizontal, vertical, box,
                 if fmt != "TIFF": options.update(duration=[delay for _, delay in chosen], loop=loop)
                 if fmt == "GIF": options.update(disposal=2)
             images[0].save(temporary, format=fmt, **options)
-        for attempt in range(6):
-            try:
-                os.replace(temporary, destination)
-                break
-            except PermissionError as error:
-                # Windows thumbnail readers and scanners can briefly hold the
-                # destination. Never remove it before a successful replacement.
-                if attempt == 5 or getattr(error, "winerror", None) not in (5, 32, 33): raise
-                time.sleep(.03 * 2 ** attempt)
+        replace_file(temporary, destination)
     finally:
         temporary.unlink(missing_ok=True)
