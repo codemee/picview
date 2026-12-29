@@ -138,7 +138,7 @@ When launched through Python/uv on macOS, the Dock uses the PicView icon, but th
 
 - Outside comparison mode, the main window toolbar offers a <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/picview/main/docs/icons/subfolders-dark.png"><img src="https://raw.githubusercontent.com/codemee/picview/main/docs/icons/subfolders-light.png" width="34" height="34" alt="Show subfolders" title="Show subfolders"></picture> **Show subfolders** toggle, enabled by default and remembered after closing the app. Yellow folder cards appear before images and follow the current sort order.
 - Only direct subfolders are listed. Images are not collected recursively, and folders are not scanned for cover thumbnails.
-- Single-click a folder card to select it; double-click to open it in the current tab. Folder cards are excluded from image multiselection, copying, dragging, and comparison.
+- Single-click a folder card to select it; double-click to open it in the current tab. You can also press <kbd>Enter</kbd> to open the selected folder. Folder cards can be copied, cut, deleted, and renamed from the context menu or with shortcuts, but are excluded from image multiselection, dragging, and comparison.
 - <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/picview/main/docs/icons/folder-up-dark.png"><img src="https://raw.githubusercontent.com/codemee/picview/main/docs/icons/folder-up-light.png" width="34" height="34" alt="Parent folder" title="Parent folder"></picture> **Parent folder** opens the folder one level up. <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/picview/main/docs/icons/folder-back-dark.png"><img src="https://raw.githubusercontent.com/codemee/picview/main/docs/icons/folder-back-light.png" width="34" height="34" alt="Back to previous folder" title="Back to previous folder"></picture> **Back to previous folder** follows this tab's browsing history for the current session, restoring the selected image, zoom, and scroll position. In narrow windows, these tools are available from **…**.
 - Comparison mode hides folder cards and navigation controls. Leaving comparison restores the previous display setting.
 
@@ -197,6 +197,10 @@ macOS provides two separate ways to open items. Both require the packaged `PicVi
 - Cards show the local modification date and time at the bottom by default; hover over a truncated date to see the full timestamp.
 - Each tab remembers its sort method and direction when duplicated or restored after restarting. New or modified files update their order and timestamps automatically.
 - Right-click a thumbnail card and choose **Copy** to copy the original file to the clipboard for pasting into another application or folder. With a single image selected, the image content is also copied, so it can be pasted into apps that only accept images, such as Claude Code.
+- The context menu also offers **Cut**, **Paste**, **Copy path**, **Rename**, **Delete**, **Delete permanently**, and **Show in file manager**. Right-click an empty thumbnail area to **Paste**, create a **New folder**, **Select all**, or **Refresh**. Right-click a folder card to open it in a new tab or paste directly into it.
+- **Paste** puts the files and folders on the clipboard into the current folder, and works in both directions with Windows File Explorer. Pasting into the same folder adds a number such as "(2)". If a file name is already in use, choose Replace, Keep both, Skip, or Cancel, optionally for all remaining conflicts. Existing folders are never replaced.
+- **Delete** moves items to the Recycle Bin/Trash. Where that is unavailable, such as on some network drives, PicView asks before deleting permanently. In full screen, only the visible image is deleted.
+- Before deleting, moving, or renaming an image with unsaved edits, PicView offers to save them. **Ctrl+Z** does not undo these file operations.
 - **Properties** opens the native Explorer property sheet on Windows. On other platforms, or if the system dialog cannot open, it shows the file name, type, location, size, modification time, image dimensions, and creation time when available.
 - When the main window toolbar is narrow, use **⋯ More tools** to operate the sorting and date-display buttons.
 
@@ -330,7 +334,17 @@ macOS provides two separate ways to open items. Both require the packaged `PicVi
 | Select tab 1–8 | <kbd>Ctrl</kbd>+<kbd>1</kbd>–<kbd>Ctrl</kbd>+<kbd>8</kbd> |
 | Select the last tab | <kbd>Ctrl</kbd>+<kbd>9</kbd> |
 | Reopen the last closed tab | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd> (restores position and view; remembers up to 20 tabs during this session) |
-| Copy the selected image file to the clipboard | <kbd>Ctrl</kbd>+<kbd>C</kbd> (Windows / Linux), <kbd>Command</kbd>+<kbd>C</kbd> (macOS) |
+| Copy the selected files to the clipboard | <kbd>Ctrl</kbd>+<kbd>C</kbd> (Windows / Linux), <kbd>Command</kbd>+<kbd>C</kbd> (macOS) |
+| Cut / paste files | <kbd>Ctrl</kbd>+<kbd>X</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd> |
+| Delete (move to Recycle Bin/Trash) | <kbd>Delete</kbd>; also <kbd>Command</kbd>+<kbd>Backspace</kbd> on macOS |
+| Delete permanently | <kbd>Shift</kbd>+<kbd>Delete</kbd> |
+| Rename | <kbd>F2</kbd> |
+| New folder | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> |
+| Copy file path | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> |
+| Refresh | <kbd>F5</kbd> |
+| Properties | <kbd>Alt</kbd>+<kbd>Enter</kbd> |
+| Open the selected folder | <kbd>Enter</kbd> |
+| Parent folder / back to previous folder | <kbd>Alt</kbd>+<kbd>Up</kbd> / <kbd>Alt</kbd>+<kbd>Left</kbd> |
 
 - On macOS, use <kbd>Command</kbd> instead of <kbd>Ctrl</kbd> for new, close, numbered, and reopen tab shortcuts.
 - Tab cycling also supports the platform defaults.
