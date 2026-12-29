@@ -27,6 +27,7 @@ from picview.settings import load_settings, save_settings
 def test_language_defaults_and_explicit_selection(tmp_path, monkeypatch, system_locale, stored_mode, expected_mode, expected_language):
     monkeypatch.setenv("APPDATA", str(tmp_path))
     monkeypatch.setattr(QLocale, "system", lambda: QLocale(system_locale))
+    monkeypatch.setattr("picview.system_language.macos_preferred_language", lambda: None)
     if stored_mode is not None:
         save_settings({"language": stored_mode})
     app = QApplication.instance() or QApplication([])
@@ -45,6 +46,7 @@ def test_language_defaults_and_explicit_selection(tmp_path, monkeypatch, system_
 def test_language_button_cycles_and_restores_system_mode(tmp_path, monkeypatch, system_locale, system_language):
     monkeypatch.setenv("APPDATA", str(tmp_path))
     monkeypatch.setattr(QLocale, "system", lambda: QLocale(system_locale))
+    monkeypatch.setattr("picview.system_language.macos_preferred_language", lambda: None)
     folder = tmp_path / "images"
     folder.mkdir()
     path = folder / "image.png"
