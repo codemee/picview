@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 from PIL import Image, ImageOps
-from PySide6.QtCore import QEvent, QEventLoop, QFileSystemWatcher, QLocale, QMimeData, QObject, QPoint, QPointF, QRect, QRectF, QSize, QStandardPaths, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QEvent, QEventLoop, QFileSystemWatcher, QMimeData, QObject, QPoint, QPointF, QRect, QRectF, QSize, QStandardPaths, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QAction, QColor, QDrag, QIcon, QImage, QKeySequence, QMouseEvent, QPainter, QPainterPath, QPen, QPixmap, QPalette, QRegion, QShortcut, QTransform
 from PySide6.QtWidgets import (
     QApplication, QCheckBox, QColorDialog, QDoubleSpinBox, QSpinBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLayout, QMainWindow,
@@ -32,6 +32,7 @@ from .raster import decoded_frame, frame_count
 from .raster_view import RasterState, RasterView, VIRTUAL_IMAGE_PIXELS
 from .network_io import is_network_path, scan_directory, LatestRequest, SCAN_POOL, IMAGE_POOL, decode_network_image, NetworkSvg
 from .thumbnails import THUMBNAILS, file_version
+from .system_language import system_is_chinese
 from .system_menu import install_about_item, is_about_message
 from . import mac_titlebar, window_chrome
 from .utils import IMAGE_SUFFIXES, image_files, natural_key
@@ -441,7 +442,7 @@ TEXT["zh"].update({
 
 def resolve_language(mode: str) -> str:
     if mode == "system":
-        return "zh" if QLocale.system().language() == QLocale.Language.Chinese else "en"
+        return "zh" if system_is_chinese() else "en"
     return mode
 
 
