@@ -60,3 +60,14 @@ uv run --frozen --group build python scripts/build_desktop.py
 - macOS builds also verify the bundle's ad-hoc signature and the DMG structure.
 - Windows files are unsigned. macOS apps have an ad-hoc signature, not an Apple Developer ID signature or notarization. Public distribution without security prompts requires separately configured signing certificates and, on macOS, notarization credentials.
 - The existing `v0.0.1` tag predates desktop packaging. Use a new version and release tag for the first automatic desktop release; do not move the existing tag.
+
+### Building the macOS release on a Mac
+
+GitHub's `macos-15` runners can stay queued until the job is cancelled. The maintainer's Mac can test and build the release instead:
+
+1. Cancel the workflow's macOS job if it is still queued, after the Windows job has finished. Both upload the same file names, and an upload fails if the files already exist.
+2. Check out the release tag in a separate worktree. With Python 3.11, run `uv sync --locked --group build` and the full test suite.
+3. Run `MACOSX_DEPLOYMENT_TARGET=15.0 uv run --frozen --group build python scripts/build_desktop.py`. Without this setting, a build on a newer macOS makes the Finder service require that newer version.
+4. Attach the three files in `dist/desktop/release/` with `gh release upload <tag>`, then download the DMG again and verify its SHA-256.
+
+Do not re-run the workflow's macOS job after attaching the files.
