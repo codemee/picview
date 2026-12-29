@@ -89,8 +89,7 @@ def test_click_and_small_movement_do_not_start_drag(drag_setup):
 
 
 def test_ctrl_shift_and_select_all_drag_multiple_files(drag_setup):
-    import sys
-    selection_modifier = Qt.KeyboardModifier.MetaModifier if sys.platform == "darwin" else Qt.KeyboardModifier.ControlModifier
+    selection_modifier = Qt.KeyboardModifier.ControlModifier
     window, first, drags = drag_setup
     second = first.parent / "second.png"
     third = first.parent / "third.png"

@@ -2,9 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
 import sys
-import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
@@ -24,7 +22,11 @@ from .background import BackgroundColorMenu
 from .editing import ANIMATED_FORMATS, FORMATS, SAVE_FILTERS, SPLICE_GAP, SPLICE_WAVE_COLOR, wave_geometry, mosaic_image, splice_image, transform_image, write_edits
 from .instance import InstanceReceiver, forward_paths
 from .about import AboutDialog
-from .file_actions import copy_file, show_properties
+from .file_actions import clipboard_files, copy_file, show_properties
+from .file_commands import (
+    COPY_PATH_KEYS, CUT_KEYS, DELETE_KEYS, DELETE_PERMANENTLY_KEYS, FileCommands, NEW_FOLDER_KEYS, PROPERTIES_KEYS,
+    REFRESH_KEYS, RENAME_KEYS,
+)
 from .settings import IMAGE_BACKGROUND_COLORS, load_settings, normalize_tab_state, save_settings
 from . import shell_integration
 from .svg import SvgDocument
@@ -376,6 +378,16 @@ TEXT["en"].update({
     "compare_mode": "Comparison mode",
     "compare_loading": "Adding images to comparison…",
     "compare_close": "Remove from comparison", "compare_exit": "End comparison", "compare_too_small": "The image panes are too small for another comparison.",
+    "cut": "Cut", "paste": "Paste", "paste_into_folder": "Paste into this folder", "delete": "Delete", "delete_permanently": "Delete permanently",
+    "rename": "Rename", "new_folder": "New folder", "copy_path": "Copy path", "reveal": "Show in file manager", "refresh": "Refresh", "select_all": "Select all",
+    "open_folder_item": "Open", "open_folder_tab": "Open in new tab", "item_count": "{count} items", "apply_to_rest": "Do this for the remaining conflicts",
+    "files_pasted": "Copied here: {items}", "files_moved": "Moved here: {items}", "pasted_hidden": " ({count} not shown because they are not supported images)",
+    "paste_empty": "There are no files on the clipboard to paste.", "paste_into_itself": "Cannot paste folder {name} into itself.",
+    "files_trashed": "Moved to the Recycle Bin/Trash: {items}", "files_deleted": "Permanently deleted: {items}",
+    "trash_failed": "Could not move to the Recycle Bin/Trash: {items}\nDelete permanently instead? This cannot be undone.",
+    "confirm_delete": "Permanently delete {items}? This cannot be undone.",
+    "confirm_extension": "Changing the file extension may make the file unusable or hide it from PicView. Change it anyway?",
+    "invalid_name": "This name cannot be used: {name}", "name_exists": "The name {name} is already in use.", "folder_created": "Folder created: {name}",
     "file_conflict": "A file named {name} already exists in the destination folder.", "replace_file": "Replace", "keep_both": "Keep both", "skip_file": "Skip", "cancel_transfer": "Cancel",
     "sync_tools": "Apply image tools to every comparison pane",
     "drag_pane": "Drag this pane to a window edge to change the layout",
@@ -421,6 +433,16 @@ TEXT["zh"].update({
     "compare_mode": "比圖模式",
     "compare_loading": "正在加入比圖…",
     "compare_close": "移出比圖", "compare_exit": "取消比圖", "compare_too_small": "單圖窗格太小，無法再加入比圖。",
+    "cut": "剪下", "paste": "貼上", "paste_into_folder": "貼上到此資料夾", "delete": "刪除", "delete_permanently": "永久刪除",
+    "rename": "重新命名", "new_folder": "新增資料夾", "copy_path": "複製路徑", "reveal": "在檔案總管中顯示", "refresh": "重新整理", "select_all": "全選",
+    "open_folder_item": "開啟", "open_folder_tab": "在新標籤開啟", "item_count": "{count} 個項目", "apply_to_rest": "其餘同名項目也這樣處理",
+    "files_pasted": "已複製到此處：{items}", "files_moved": "已搬移到此處：{items}", "pasted_hidden": "（其中 {count} 個不是支援的圖片，不會顯示）",
+    "paste_empty": "剪貼簿中沒有可貼上的檔案。", "paste_into_itself": "無法將資料夾 {name} 貼到它自己裡面。",
+    "files_trashed": "已移到資源回收筒：{items}", "files_deleted": "已永久刪除：{items}",
+    "trash_failed": "無法移到資源回收筒：{items}\n要改為永久刪除嗎？此動作無法復原。",
+    "confirm_delete": "確定要永久刪除 {items} 嗎？此動作無法復原。",
+    "confirm_extension": "變更副檔名可能導致檔案無法使用，或不再顯示於 PicView。確定要變更嗎？",
+    "invalid_name": "無法使用這個名稱：{name}", "name_exists": "已有相同名稱：{name}", "folder_created": "已新增資料夾：{name}",
     "file_conflict": "目標資料夾已有同名檔案：{name}", "replace_file": "取代", "keep_both": "保留兩者", "skip_file": "略過", "cancel_transfer": "取消",
     "sync_tools": "同步操作所有比圖窗格",
     "drag_pane": "拖曳窗格到視窗邊緣以調整版面",
@@ -1237,7 +1259,6 @@ class FolderTile(ThumbnailTile):
 
     def __init__(self, path, size, show_modified, mtime_ns=...):
         super().__init__(path, None, size, False, show_modified, mtime_ns)
-        self.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu)
         self.setToolTip(str(path))
         self.setAccessibleName(path.name + "/")
 
@@ -1390,6 +1411,8 @@ class ThumbnailPane(QFrame):
         header.addWidget(self.size_panel)
         self.size_panel.show()
         self.header_widget.installEventFilter(self.size_panel)
+        self.grid_host.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.grid_host.customContextMenuRequested.connect(self.show_background_menu)
         self.selection_band = QRubberBand(QRubberBand.Shape.Rectangle, self.grid_host)
         self._selection_start = None
         self._selection_base = set()
@@ -1429,16 +1452,59 @@ class ThumbnailPane(QFrame):
         self.show_modified = bool(show)
         self.build()
 
+    def action_paths(self):
+        """Items that file commands act on: the selected folder card, or the selected images."""
+        if self.selected_directory is not None: return [self.selected_directory]
+        return [path for path in self.files if path in self.selected_paths]
+
+    def add_file_command(self, label, keys, command, enabled=True, **arguments):
+        text = self.labels[label]
+        action = self.context_menu.addAction(shortcut_tooltip(text, keys) if keys else text)
+        action.triggered.connect(lambda checked=False: self.window().file_command(command, self.owner_page, **arguments))
+        action.setEnabled(enabled)
+        return action
+
     def show_file_menu(self, path, position):
-        if path not in self.selected_paths: self.select_clicked(path)
+        is_folder = path in self.folder_buttons
+        if is_folder: self.select_directory(path)
+        elif path not in self.selected_paths: self.select_clicked(path)
         menu = self.context_menu
         menu.clear()
+        exists = path.exists()
+        if is_folder:
+            menu.addAction(self.labels["open_folder_item"], lambda: self.folderOpened.emit(path)).setEnabled(exists)
+            menu.addAction(self.labels["open_folder_tab"], lambda: self.window().open_folder(path)).setEnabled(exists)
+            menu.addSeparator()
+        self.add_file_command("cut", CUT_KEYS, "cut_files", exists)
         copy = menu.addAction(shortcut_tooltip(self.labels["copy"], QKeySequence.StandardKey.Copy))
-        copy.triggered.connect(lambda checked=False: copy_file([item for item in self.files if item in self.selected_paths]))
-        properties = menu.addAction(self.labels["properties"])
+        copy.triggered.connect(lambda checked=False: copy_file(self.action_paths()))
+        copy.setEnabled(exists)
+        can_paste = bool(clipboard_files()[0])
+        if is_folder: self.add_file_command("paste_into_folder", None, "paste_files", exists and can_paste, folder=path)
+        else: self.add_file_command("paste", QKeySequence.StandardKey.Paste, "paste_files", can_paste)
+        self.add_file_command("copy_path", COPY_PATH_KEYS, "copy_file_paths", exists)
+        menu.addSeparator()
+        self.add_file_command("rename", RENAME_KEYS, "rename_file", exists)
+        self.add_file_command("delete", DELETE_KEYS, "delete_files", exists)
+        self.add_file_command("delete_permanently", DELETE_PERMANENTLY_KEYS, "delete_files_permanently", exists)
+        menu.addSeparator()
+        self.add_file_command("reveal", None, "reveal_files", exists)
+        properties = menu.addAction(shortcut_tooltip(self.labels["properties"], PROPERTIES_KEYS))
         properties.triggered.connect(lambda checked=False: self.open_properties(path))
-        for action in (copy, properties): action.setEnabled(path.is_file())
+        properties.setEnabled(exists)
         menu.popup(position)
+
+    def show_background_menu(self, position):
+        page = getattr(self, "owner_page", None)
+        if page is None or page.folder is None: return
+        menu = self.context_menu
+        menu.clear()
+        self.add_file_command("paste", QKeySequence.StandardKey.Paste, "paste_files", bool(clipboard_files()[0]))
+        self.add_file_command("new_folder", NEW_FOLDER_KEYS, "new_folder", not self.window().compare_enabled)
+        menu.addSeparator()
+        menu.addAction(shortcut_tooltip(self.labels["select_all"], "Ctrl+A"), self.select_all).setEnabled(bool(self.files))
+        self.add_file_command("refresh", REFRESH_KEYS, "refresh_files")
+        menu.popup(self.grid_host.mapToGlobal(position))
 
     def open_properties(self, path):
         self.properties_dialog = show_properties(path, self, self.labels)
@@ -1471,7 +1537,7 @@ class ThumbnailPane(QFrame):
                 self.scroll.setFocus(Qt.FocusReason.MouseFocusReason)
                 self.selected_directory = None
                 self._selection_start = event.position().toPoint()
-                modifier = Qt.KeyboardModifier.MetaModifier if sys.platform == "darwin" else Qt.KeyboardModifier.ControlModifier
+                modifier = Qt.KeyboardModifier.ControlModifier  # Command on macOS
                 self._selection_base = set(self.selected_paths) if event.modifiers() & modifier else set()
                 self.selected_paths = self._selection_base.copy()
                 self.selection_anchor = None
@@ -1498,9 +1564,14 @@ class ThumbnailPane(QFrame):
                         self.selected.emit(path)
                 return True
         if event.type() in (QEvent.Type.ShortcutOverride, QEvent.Type.KeyPress):
-            selection_modifier = Qt.KeyboardModifier.MetaModifier if sys.platform == "darwin" else Qt.KeyboardModifier.ControlModifier
+            selection_modifier = Qt.KeyboardModifier.ControlModifier  # Command on macOS
             if event.key() == Qt.Key.Key_A and event.modifiers() == selection_modifier:
                 if event.type() == QEvent.Type.KeyPress: self.select_all()
+                event.accept()
+                return True
+            if self.selected_directory is not None and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and \
+                    event.modifiers() in (Qt.KeyboardModifier.NoModifier, Qt.KeyboardModifier.KeypadModifier):
+                if event.type() == QEvent.Type.KeyPress: self.folderOpened.emit(self.selected_directory)
                 event.accept()
                 return True
             if event.modifiers() == Qt.KeyboardModifier.ShiftModifier and event.key() in (
@@ -1523,7 +1594,7 @@ class ThumbnailPane(QFrame):
         self.scroll.setFocus(Qt.FocusReason.MouseFocusReason)
         if path not in self.files: return
         self.selected_directory = None
-        selection_modifier = Qt.KeyboardModifier.MetaModifier if sys.platform == "darwin" else Qt.KeyboardModifier.ControlModifier
+        selection_modifier = Qt.KeyboardModifier.ControlModifier  # Command on macOS
         if modifiers & Qt.KeyboardModifier.ShiftModifier and self.selection_anchor in self.files:
             start, end = sorted((self.files.index(self.selection_anchor), self.files.index(path)))
             selection = set(self.files[start:end + 1])
@@ -1620,6 +1691,7 @@ class ThumbnailPane(QFrame):
                 tile = FolderTile(path, self.size, self.show_modified, mtime)
                 tile.clicked_path.connect(self.select_directory)
                 tile.opened.connect(self.folderOpened.emit)
+                tile.contextRequested.connect(self.show_file_menu)
                 self.folder_buttons[path] = tile
             tile.set_size(self.size, self.show_modified)
             tile.apply_style()
@@ -3249,6 +3321,7 @@ class FolderTab(QWidget):
         self.network_scan = LatestRequest(self, SCAN_POOL)
         self._network_snapshot = None
         self._network_initial = False
+        self._paths_to_select = []
         self._changed_image_paths = set()
         self._image_reload_retries = 0
         self.folder_watcher = QFileSystemWatcher(self)
@@ -3303,6 +3376,7 @@ class FolderTab(QWidget):
         self.network_scan.invalidate()
         self._network_snapshot = None
         self._network_initial = False
+        self._paths_to_select = []
         self.folder_refresh_timer.stop()
         watched = self.folder_watcher.directories() + self.folder_watcher.files()
         if watched: self.folder_watcher.removePaths(watched)
@@ -3750,6 +3824,7 @@ class FolderTab(QWidget):
             QTimer.singleShot(0, self, self.apply_layout)
         else:
             self.refresh_folder(snapshot)
+            if self._paths_to_select: self.select_paths(self._paths_to_select)
             if self.image_dirty and (self.active or self.comparison_visible): self.activate_image()
         self.attentionChanged.emit()
 
@@ -3871,8 +3946,42 @@ class FolderTab(QWidget):
         if self.files: self.thumbs.select(self.files[-1 if last else 0])
 
     def copy_selected_file(self):
-        paths = [path for path in self.files if path in self.thumbs.selected_paths]
-        if paths: copy_file(paths)
+        copy_file(self.thumbs.action_paths())
+
+    def select_paths(self, paths):
+        """Select items just created here; a network folder lists them only after its next scan."""
+        self._paths_to_select = []
+        images = [path for path in self.files if path in paths]
+        if images:
+            self.thumbs.select(images[-1])
+            self.thumbs.selected_paths = set(images)
+            self.thumbs.refresh_selection_styles()
+            return
+        folder = next((path for path in self.thumbs.directories if path in paths), None)
+        if folder is not None:
+            self.thumbs.select_directory(folder)
+            QTimer.singleShot(0, self.thumbs, lambda: self.thumbs.scroll.ensureWidgetVisible(self.thumbs.folder_buttons[folder])
+                              if folder in self.thumbs.folder_buttons else None)
+        elif self.folder is not None and is_network_path(self.folder):
+            self._paths_to_select = list(paths)
+
+    def file_renamed(self, old, new):
+        """Follow a renamed image so the refresh does not treat it as deleted."""
+        if old == new:
+            # Windows paths compare equal when only the case changed; rebuild the card's label.
+            self.files = []
+            self.thumbs.directories = []
+            for tiles in (self.thumbs.buttons, self.thumbs.folder_buttons):
+                tile = tiles.pop(old, None)
+                if tile is not None:
+                    self.thumbs.grid.removeWidget(tile)
+                    tile.deleteLater()
+            self.thumbs._loaded.pop(old, None)
+        if self.thumbs.selected_path != old or new.suffix.lower() not in IMAGE_SUFFIXES: return
+        self.thumbs.selected_path = new
+        self.thumbs.selection_anchor = new
+        self.thumbs.selected_paths = {new}
+        self.image_dirty = True
 
 
 
@@ -4532,7 +4641,7 @@ class FolderTabs(QWidget):
             self.select_index(self.currentIndex())
 
 
-class PicView(QMainWindow):
+class PicView(FileCommands, QMainWindow):
     def __init__(self):
         super().__init__()
         if window_chrome.enabled(): self.chrome = window_chrome.WindowsChrome(self)
@@ -4971,15 +5080,25 @@ class PicView(QMainWindow):
         if folder: self.open_folder(Path(folder))
 
     def resolve_transfer_conflict(self, destination):
+        """Ask what to do; transfer_files sets which choices make sense for this item."""
+        replaceable = getattr(self, "_conflict_replaceable", True)
         dialog = QMessageBox(self)
         dialog.setIcon(QMessageBox.Icon.Question)
         dialog.setWindowTitle(self.t["file_conflict"].format(name=destination.name))
         dialog.setText(self.t["file_conflict"].format(name=destination.name))
         buttons = {choice: dialog.addButton(self.t[label], QMessageBox.ButtonRole.ActionRole)
                    for choice, label in (("replace", "replace_file"), ("keep_both", "keep_both"),
-                                         ("skip", "skip_file"), ("cancel", "cancel_transfer"))}
+                                         ("skip", "skip_file"), ("cancel", "cancel_transfer"))
+                   if choice != "replace" or replaceable}
+        # Pressing Enter must not overwrite a file by accident.
+        dialog.setDefaultButton(buttons["keep_both"])
+        repeat = QCheckBox(self.t["apply_to_rest"], dialog)
+        if getattr(self, "_conflicts_may_follow", False): dialog.setCheckBox(repeat)
+        else: repeat.hide()
         dialog.exec()
-        return next((choice for choice, button in buttons.items() if dialog.clickedButton() is button), "cancel")
+        choice = next((choice for choice, button in buttons.items() if dialog.clickedButton() is button), "cancel")
+        if repeat.isChecked(): self._repeat_conflict_choice = choice
+        return choice
 
     def transfer_thumbnails_to_tab(self, mime, target, action):
         source = self.comparison_drag_source(mime)
@@ -4995,41 +5114,11 @@ class PicView(QMainWindow):
             except (UnicodeDecodeError, ValueError): return False
         if not paths: return False
         move = action == Qt.DropAction.MoveAction
-        last_destination = None
-        for image in paths:
-            if image.parent == target.folder:
-                last_destination = image
-                continue
-            destination = target.folder / image.name
-            suffix = 2
-            choice = None
-            if destination.exists():
-                choice = self.resolve_transfer_conflict(destination)
-                if choice == "cancel": break
-                if choice == "skip": continue
-                if choice == "keep_both":
-                    while destination.exists():
-                        destination = target.folder / f"{image.stem} ({suffix}){image.suffix}"
-                        suffix += 1
-            try:
-                if choice == "replace":
-                    with tempfile.NamedTemporaryFile(dir=target.folder, delete=False) as temporary:
-                        staged = Path(temporary.name)
-                    try:
-                        shutil.copy2(image, staged)
-                        staged.replace(destination)
-                    finally:
-                        staged.unlink(missing_ok=True)
-                    if move: image.unlink()
-                elif move:
-                    shutil.move(image, destination)
-                else:
-                    shutil.copy2(image, destination)
-            except OSError as error:
-                self.notification_bar.showMessage(str(error), 8000)
-                continue
-            last_destination = destination
-        if move: source_page.refresh_folder()
+        done = self.transfer_files([path for path in paths if path.parent != target.folder], target.folder, move)
+        if done is None: return False
+        last_destination = done[-1][1] if done else None
+        if last_destination is None and paths[-1].parent == target.folder: last_destination = paths[-1]
+        if move: self.refresh_pages({source_page.folder})
         if last_destination is not None:
             target.refresh_folder()
             self.tabs.setCurrentWidget(target)
@@ -5771,6 +5860,9 @@ class PicView(QMainWindow):
         if page is self.current_tab(): self.notification_bar.showMessage(message, 8000)
 
     def setup_shortcuts(self):
+        file_bindings = self.file_shortcut_bindings()
+        # Holding a key must not delete or paste one item after another.
+        single_press = {id(action) for _, action in file_bindings}
         bindings = [(QKeySequence.StandardKey.Open, self.choose), (QKeySequence.StandardKey.AddTab, self.choose),
                     (QKeySequence.StandardKey.Undo, lambda: self.image_action("undo")),
                     (QKeySequence.StandardKey.Redo, lambda: self.image_action("redo")),
@@ -5780,6 +5872,7 @@ class PicView(QMainWindow):
                     (QKeySequence.StandardKey.NextChild, lambda: self.switch_tab(1)),
                     (QKeySequence.StandardKey.PreviousChild, lambda: self.switch_tab(-1)),
                     (QKeySequence.StandardKey.Copy, lambda: self.navigation_action("copy_selected_file")),
+                    *file_bindings,
                     ("Left", lambda: self.navigation_action("select_relative", -1)), ("Right", lambda: self.navigation_action("select_relative", 1)),
                     ("Up", lambda: self.navigation_action("select_row", -1)), ("Down", lambda: self.navigation_action("select_row", 1)),
                     ("Home", lambda: self.navigation_action("select_boundary", False)), ("End", lambda: self.navigation_action("select_boundary", True)),
@@ -5815,6 +5908,7 @@ class PicView(QMainWindow):
                 shortcut = QShortcut(sequence, self)
                 shortcut.setContext(Qt.ShortcutContext.ApplicationShortcut)
                 shortcut.activated.connect(action)
+                if id(action) in single_press: shortcut.setAutoRepeat(False)
                 self.shortcuts.append(shortcut)
         self.compare_tab_shortcuts = []
         for keys, offset in (("Tab", 1), ("Shift+Tab", -1), ("Backtab", -1)):

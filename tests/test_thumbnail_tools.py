@@ -135,9 +135,9 @@ def test_card_context_copy_and_properties_target_clicked_file(browser, monkeypat
     tile.customContextMenuRequested.emit(QPoint(8, 8))
     assert page.thumbs.selected_path == path
     actions = page.thumbs.context_menu.actions()
-    assert actions[0].text().startswith(window.t["copy"])
-    assert actions[1].text() == window.t["properties"]
-    actions[0].trigger()
+    copy = next(action for action in actions if action.text().startswith(window.t["copy"] + " ("))
+    assert actions[-1].text().startswith(window.t["properties"])
+    copy.trigger()
     try:
         assert Path(QApplication.clipboard().mimeData().urls()[0].toLocalFile()) == path
     finally:
@@ -146,12 +146,12 @@ def test_card_context_copy_and_properties_target_clicked_file(browser, monkeypat
         QApplication.clipboard().clear()
     calls = []
     monkeypatch.setattr(qt_app, "show_properties", lambda file, parent, labels: calls.append(file))
-    actions[1].trigger()
+    actions[-1].trigger()
     assert calls == [path]
     page.thumbs.context_menu.hide()
     path.unlink()
     page.thumbs.show_file_menu(path, tile.mapToGlobal(QPoint()))
-    assert all(not action.isEnabled() for action in page.thumbs.context_menu.actions())
+    assert all(not action.isEnabled() for action in page.thumbs.context_menu.actions() if not action.isSeparator())
     page.thumbs.context_menu.hide()
 
 

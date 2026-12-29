@@ -138,7 +138,7 @@ macOS 從 Python／uv 啟動時，Dock 使用 PicView 圖示，但選單列名�
 
 - 非比圖模式的主視窗工具列提供 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/picview/main/docs/icons/subfolders-dark.png"><img src="https://raw.githubusercontent.com/codemee/picview/main/docs/icons/subfolders-light.png" width="34" height="34" alt="顯示子資料夾" title="顯示子資料夾"></picture>「顯示子資料夾」開關，預設開啟，關閉程式後會保存選擇。資料夾卡片排在圖片之前，以黃色資料夾圖示顯示，依目前排序方式排列。
 - 只列出目前資料夾的直接子資料夾，不遞迴彙整其中的圖片，也不為資料夾掃描封面縮圖。
-- 單擊資料夾卡片只選取，雙擊則在目前分頁進入該資料夾。資料夾卡片不參與圖片的多選、複製、拖曳或比圖操作。
+- 單擊資料夾卡片只選取，雙擊則在目前分頁進入該資料夾。選取後也可按 <kbd>Enter</kbd> 進入。資料夾卡片可用右鍵選單或快捷鍵複製、剪下、刪除與重新命名，但不參與圖片的多選、拖曳或比圖操作。
 - 點擊 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/picview/main/docs/icons/folder-up-dark.png"><img src="https://raw.githubusercontent.com/codemee/picview/main/docs/icons/folder-up-light.png" width="34" height="34" alt="上一層資料夾" title="上一層資料夾"></picture>「上一層資料夾」可回到父資料夾；點擊 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/codemee/picview/main/docs/icons/folder-back-dark.png"><img src="https://raw.githubusercontent.com/codemee/picview/main/docs/icons/folder-back-light.png" width="34" height="34" alt="返回上一個資料夾" title="返回上一個資料夾"></picture>「返回上一個資料夾」可依此分頁本次開啟期間的瀏覽紀錄返回，並還原當時的選圖、縮放與捲動位置。視窗較窄時，這些工具可從「…」開啟。
 - 比圖模式隱藏資料夾卡片與瀏覽工具，離開比圖後恢復原本的顯示設定。
 
@@ -195,6 +195,10 @@ macOS 提供兩種不同的開啟方式，皆需使用放在 Applications 的封
 - 縮圖卡片底部預設顯示本機時間的修改日期時間；卡片太窄時，將滑鼠停在日期上可查看完整時間。
 - 各標籤獨立保存排序方式與方向，複製標籤及重開程式時也會保留。新增或修改檔案後，排序與日期會自動更新。
 - 在縮圖卡片按滑鼠右鍵，選 **複製** 可將原始圖檔複製到剪貼簿，再貼至其他應用程式或資料夾；只選一張圖片時，同時提供圖片內容，可直接貼到 Claude Code 等只接受圖片的應用程式。
+- 右鍵選單另提供 **剪下**、**貼上**、**複製路徑**、**重新命名**、**刪除**、**永久刪除** 與 **在檔案總管中顯示**；在縮圖空白處按右鍵，可 **貼上**、**新增資料夾**、**全選** 與 **重新整理**；在資料夾卡片按右鍵，可在新標籤開啟，或直接貼上到該資料夾。
+- **貼上** 會把剪貼簿中的檔案與資料夾放進目前資料夾，可與 Windows 檔案總管互相複製、剪下與貼上。貼回同一資料夾時自動加上「(2)」等編號；目標已有同名檔案時，可選擇取代、保留兩者、略過或取消，並可套用到其餘同名項目。同名資料夾不提供取代。
+- **刪除** 會移到資源回收筒；無法使用資源回收筒時（例如部分網路磁碟），會先詢問是否永久刪除。全螢幕時只刪除目前顯示的圖片。
+- 刪除、搬移或重新命名有未存檔修改的圖片前，會先詢問是否儲存。這些檔案操作無法用 **Ctrl+Z** 復原。
 - 右鍵選單的 **內容** 在 Windows 開啟檔案總管原生內容視窗；其他平台或系統視窗無法開啟時，顯示檔名、類型、位置、大小、修改時間、圖片尺寸，以及可取得的建立時間。
 - 主視窗工具列空間不足時，可從 **⋯ 更多工具** 操作排序與日期顯示按鈕。
 
@@ -328,9 +332,19 @@ macOS 提供兩種不同的開啟方式，皆需使用放在 Applications 的封
 | 切換到第 1～8 個標籤 | <kbd>Ctrl</kbd>+<kbd>1</kbd>～<kbd>Ctrl</kbd>+<kbd>8</kbd> |
 | 切換到最後一個標籤 | <kbd>Ctrl</kbd>+<kbd>9</kbd> |
 | 重新開啟剛關閉的標籤 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd>（還原位置與檢視狀態，保留最近 20 筆，限本次執行） |
-| 將選取的圖片檔案複製到剪貼簿 | <kbd>Ctrl</kbd>+<kbd>C</kbd>（Windows / Linux）、<kbd>Command</kbd>+<kbd>C</kbd>（macOS） |
+| 將選取的檔案複製到剪貼簿 | <kbd>Ctrl</kbd>+<kbd>C</kbd>（Windows / Linux）、<kbd>Command</kbd>+<kbd>C</kbd>（macOS） |
+| 剪下／貼上檔案 | <kbd>Ctrl</kbd>+<kbd>X</kbd> / <kbd>Ctrl</kbd>+<kbd>V</kbd> |
+| 刪除（移到資源回收筒） | <kbd>Delete</kbd>；macOS 也可用 <kbd>Command</kbd>+<kbd>Backspace</kbd> |
+| 永久刪除 | <kbd>Shift</kbd>+<kbd>Delete</kbd> |
+| 重新命名 | <kbd>F2</kbd> |
+| 新增資料夾 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> |
+| 複製檔案路徑 | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> |
+| 重新整理 | <kbd>F5</kbd> |
+| 內容 | <kbd>Alt</kbd>+<kbd>Enter</kbd> |
+| 進入選取的資料夾 | <kbd>Enter</kbd> |
+| 上一層資料夾／返回上一個資料夾 | <kbd>Alt</kbd>+<kbd>Up</kbd> / <kbd>Alt</kbd>+<kbd>Left</kbd> |
 
-- macOS 的新增、關閉、數字切換與重新開啟標籤：使用 <kbd>Command</kbd> 取代 <kbd>Ctrl</kbd>。
+- macOS 的新增、關閉、數字切換與重新開啟標籤，以及上表的檔案操作：使用 <kbd>Command</kbd> 取代 <kbd>Ctrl</kbd>。
 - 前後切換標籤也支援系統預設快捷鍵。
 
 ### 語言
