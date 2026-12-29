@@ -10,6 +10,7 @@ from PySide6.QtCore import QTimer, Qt
 from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import QApplication, QInputDialog, QLineEdit, QMessageBox
 
+from .editing import replace_file
 from .file_actions import (
     available_path, clipboard_files, copy_file, copy_paths_as_text, delete_permanently, move_to_trash,
     reveal_in_file_manager, valid_file_name,
@@ -170,7 +171,7 @@ class FileCommands:
                         staged = Path(temporary.name)
                     try:
                         shutil.copy2(source, staged)
-                        staged.replace(destination)
+                        replace_file(staged, destination)
                     finally:
                         staged.unlink(missing_ok=True)
                     if move: source.unlink()
