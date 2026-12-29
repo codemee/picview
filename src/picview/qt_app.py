@@ -1502,7 +1502,7 @@ class ThumbnailPane(QFrame):
         self.add_file_command("paste", QKeySequence.StandardKey.Paste, "paste_files", bool(clipboard_files()[0]))
         self.add_file_command("new_folder", NEW_FOLDER_KEYS, "new_folder", not self.window().compare_enabled)
         menu.addSeparator()
-        menu.addAction(self.labels["select_all"], self.select_all).setEnabled(bool(self.files))
+        menu.addAction(shortcut_tooltip(self.labels["select_all"], "Ctrl+A"), self.select_all).setEnabled(bool(self.files))
         self.add_file_command("refresh", REFRESH_KEYS, "refresh_files")
         menu.popup(self.grid_host.mapToGlobal(position))
 
@@ -1537,7 +1537,7 @@ class ThumbnailPane(QFrame):
                 self.scroll.setFocus(Qt.FocusReason.MouseFocusReason)
                 self.selected_directory = None
                 self._selection_start = event.position().toPoint()
-                modifier = Qt.KeyboardModifier.MetaModifier if sys.platform == "darwin" else Qt.KeyboardModifier.ControlModifier
+                modifier = Qt.KeyboardModifier.ControlModifier  # Command on macOS
                 self._selection_base = set(self.selected_paths) if event.modifiers() & modifier else set()
                 self.selected_paths = self._selection_base.copy()
                 self.selection_anchor = None
@@ -1564,7 +1564,7 @@ class ThumbnailPane(QFrame):
                         self.selected.emit(path)
                 return True
         if event.type() in (QEvent.Type.ShortcutOverride, QEvent.Type.KeyPress):
-            selection_modifier = Qt.KeyboardModifier.MetaModifier if sys.platform == "darwin" else Qt.KeyboardModifier.ControlModifier
+            selection_modifier = Qt.KeyboardModifier.ControlModifier  # Command on macOS
             if event.key() == Qt.Key.Key_A and event.modifiers() == selection_modifier:
                 if event.type() == QEvent.Type.KeyPress: self.select_all()
                 event.accept()
@@ -1594,7 +1594,7 @@ class ThumbnailPane(QFrame):
         self.scroll.setFocus(Qt.FocusReason.MouseFocusReason)
         if path not in self.files: return
         self.selected_directory = None
-        selection_modifier = Qt.KeyboardModifier.MetaModifier if sys.platform == "darwin" else Qt.KeyboardModifier.ControlModifier
+        selection_modifier = Qt.KeyboardModifier.ControlModifier  # Command on macOS
         if modifiers & Qt.KeyboardModifier.ShiftModifier and self.selection_anchor in self.files:
             start, end = sorted((self.files.index(self.selection_anchor), self.files.index(path)))
             selection = set(self.files[start:end + 1])
